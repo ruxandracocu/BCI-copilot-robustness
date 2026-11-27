@@ -77,6 +77,7 @@ parser.add_argument('-noSoftmax',default=False,action='store_true',help='set thi
 parser.add_argument('-tools',nargs='+', default=[],help='set this flag to use various tools provided by raspy i.e) seeTrajectory')
 parser.add_argument('-fileName',type=str,default='',help="setting fileName to something other than empty string will save it with that name")
 parser.add_argument('-filePath',type=str,default='',help="this is the directory in which model will be stored. empty will automatically mean SJtools/copilot/runs/. note: it starts from bci_raspy folder")
+parser.add_argument('-seed', type=int, default=None, help='MODIFIED: global random seed')
 parser.add_argument('-trial_per_episode',type=int,default=1,help="number of trials until episode outputs done. normally this is 1, but worth experimenting to help LSTM learn dynamic")
 
 
@@ -86,6 +87,12 @@ fullCommand = "python -m SJtools.copilot.train "+" ".join(sys.argv[1:])
 
 # preprocess some arguments
 args = parser.parse_args()
+# MODIFIED: fix all random number generators so runs are reproducible
+import random
+if args.seed is not None:
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
 
 # if args.softmax_type == 'simple' and (len(args.extra_targets) > 0 or args.extra_targets_yaml is not None):
 #     print("ERROR: simple softmax cannot handle extra_targets. please use complex or two_peak if you choose to use extra targets")
@@ -219,7 +226,7 @@ tb_callback = TensorboardLoggerCallback(env=env,eval_env=eval_env,n_update_per_l
 policy_kwargs = {'net_arch':net_arch}
 
 if args.model == "RecurrentPPO":
-    model = RecurrentPPO(policy, env, n_steps=args.n_steps, learning_rate=learing_rate, batch_size=args.batch_size ,verbose=1, tensorboard_log=myFiles.tensorboard_log, device=args.device)
+    model = RecurrentPPO(policy, env, n_steps=args.n_steps, learning_rate=learing_rate, batch_size=args.batch_size, seed=args.seed ,verbose=1, tensorboard_log=myFiles.tensorboard_log, device=args.device)
 if args.model == "PPO":
     model = PPO(policy, env, n_steps=args.n_steps, learning_rate=learing_rate, batch_size=args.batch_size, verbose=1, tensorboard_log=myFiles.tensorboard_log, policy_kwargs=policy_kwargs, device=args.device)
 
