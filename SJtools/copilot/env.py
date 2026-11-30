@@ -69,6 +69,9 @@ def getCorrectDirection(cursorPos, targetPos, targetSize, still_state, two=False
   if two: return correct[xy],correct[xy-1]
   else: return state
 
+# MODIFIED: surrogate-user dials. 1.0 = Lee et al. original behaviour
+NOISE_SCALE = 1.0  # scales angular aiming error (pi/3) and velocity jitter (0.03)
+DELAY_SCALE = 1.0  # scales hold time (15-30 ticks) and turn time (10-15 ticks)
 
 chosenDirectionTimer = 0
 chosenDirection = 0
@@ -253,14 +256,14 @@ def normalTargetSoftmax(env,arg):
     # choose correct direction using angle, magnitude normal noise
     optimalDir = (targetPos - cursorPos)
     optimalAngle = np.arctan2(optimalDir[1],optimalDir[0])
-    lessOptimalAngle = (optimalAngle + np.random.normal(0, np.pi/3))
+    lessOptimalAngle = (optimalAngle + np.random.normal(0, (np.pi/3) * NOISE_SCALE))
     lessOptimalAngle = (lessOptimalAngle + np.pi) % (2 * np.pi) - np.pi # wrap
     selectedMag = np.random.normal(0.5, 0.1) # mean,var
     chosenDirection2 = np.array([np.cos(lessOptimalAngle),np.sin(lessOptimalAngle)]) * selectedMag
   
     # choose duration
-    chosenDirectionTimer = np.random.randint(15,30)
-    transitionTimerLength = np.random.randint(10,15)
+    chosenDirectionTimer = max(1, round(np.random.randint(15,30) * DELAY_SCALE))
+    transitionTimerLength = max(1, round(np.random.randint(10,15) * DELAY_SCALE))
     transitionTimer = 0
 
   # transition
@@ -272,7 +275,7 @@ def normalTargetSoftmax(env,arg):
     vel = chosenDirection2
 
   # add noise to the velocity at the end
-  vel += np.random.normal(0, 0.03, 2)
+  vel += np.random.normal(0, 0.03 * NOISE_SCALE, 2)
 
   # convert vel to softmax
   softmax = np.zeros(5)

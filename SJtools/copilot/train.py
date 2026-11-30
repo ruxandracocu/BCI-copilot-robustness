@@ -78,6 +78,8 @@ parser.add_argument('-tools',nargs='+', default=[],help='set this flag to use va
 parser.add_argument('-fileName',type=str,default='',help="setting fileName to something other than empty string will save it with that name")
 parser.add_argument('-filePath',type=str,default='',help="this is the directory in which model will be stored. empty will automatically mean SJtools/copilot/runs/. note: it starts from bci_raspy folder")
 parser.add_argument('-seed', type=int, default=None, help='MODIFIED: global random seed')
+parser.add_argument('-noise_scale', type=float, default=1.0, help='MODIFIED: multiplies surrogate aiming error and jitter')
+parser.add_argument('-delay_scale', type=float, default=1.0, help='MODIFIED: multiplies surrogate hold and turn times')
 parser.add_argument('-trial_per_episode',type=int,default=1,help="number of trials until episode outputs done. normally this is 1, but worth experimenting to help LSTM learn dynamic")
 
 
@@ -93,6 +95,10 @@ if args.seed is not None:
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
+# MODIFIED: set the surrogate-user dials from the command line
+import SJtools.copilot.env as envmod
+envmod.NOISE_SCALE = args.noise_scale
+envmod.DELAY_SCALE = args.delay_scale
 
 # if args.softmax_type == 'simple' and (len(args.extra_targets) > 0 or args.extra_targets_yaml is not None):
 #     print("ERROR: simple softmax cannot handle extra_targets. please use complex or two_peak if you choose to use extra targets")
