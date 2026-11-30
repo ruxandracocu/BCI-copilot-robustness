@@ -72,6 +72,8 @@ def getCorrectDirection(cursorPos, targetPos, targetSize, still_state, two=False
 # MODIFIED: surrogate-user dials. 1.0 = Lee et al. original behaviour
 NOISE_SCALE = 1.0  # scales angular aiming error (pi/3) and velocity jitter (0.03)
 DELAY_SCALE = 1.0  # scales hold time (15-30 ticks) and turn time (10-15 ticks)
+NOISE_RANGE = None  # MODIFIED: if (low, high), pick a new NOISE_SCALE each trial
+DELAY_RANGE = None  # MODIFIED: if (low, high), pick a new DELAY_SCALE each trial
 
 chosenDirectionTimer = 0
 chosenDirection = 0
@@ -575,6 +577,10 @@ class SJ4DirectionsEnv(gym.Env):
 
   def reset(self):
     
+        # MODIFIED: domain randomisation, a new surrogate user every trial
+    global NOISE_SCALE, DELAY_SCALE
+    if NOISE_RANGE is not None: NOISE_SCALE = np.random.uniform(*NOISE_RANGE)
+    if DELAY_RANGE is not None: DELAY_SCALE = np.random.uniform(*DELAY_RANGE)
     skipped = False
     while True:
       if self.taskGame.activeTrialHasBegun: # result[3] != -1: #state_taskidx  

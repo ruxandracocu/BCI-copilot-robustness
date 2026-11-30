@@ -80,6 +80,8 @@ parser.add_argument('-filePath',type=str,default='',help="this is the directory 
 parser.add_argument('-seed', type=int, default=None, help='MODIFIED: global random seed')
 parser.add_argument('-noise_scale', type=float, default=1.0, help='MODIFIED: multiplies surrogate aiming error and jitter')
 parser.add_argument('-delay_scale', type=float, default=1.0, help='MODIFIED: multiplies surrogate hold and turn times')
+parser.add_argument('-noise_range', type=float, nargs=2, default=None, help='MODIFIED: low high, randomise noise scale each trial')
+parser.add_argument('-delay_range', type=float, nargs=2, default=None, help='MODIFIED: low high, randomise delay scale each trial')
 parser.add_argument('-trial_per_episode',type=int,default=1,help="number of trials until episode outputs done. normally this is 1, but worth experimenting to help LSTM learn dynamic")
 
 
@@ -99,6 +101,8 @@ if args.seed is not None:
 import SJtools.copilot.env as envmod
 envmod.NOISE_SCALE = args.noise_scale
 envmod.DELAY_SCALE = args.delay_scale
+envmod.NOISE_RANGE = args.noise_range
+envmod.DELAY_RANGE = args.delay_range
 
 # if args.softmax_type == 'simple' and (len(args.extra_targets) > 0 or args.extra_targets_yaml is not None):
 #     print("ERROR: simple softmax cannot handle extra_targets. please use complex or two_peak if you choose to use extra targets")
