@@ -77,7 +77,7 @@ def metrics(sel):
     h = [t for x, t in zip(o, d) if x == 'hit']
     return dict(n=len(o), success_pct=100 * len(h) / len(o) if o else float('nan'),
                 mean_hit_time_s=float(np.mean(h)) if h else float('nan'),
-                hit_rate_per_min=len(h) / (sum(d) / 60) if d else float('nan'),
+                hit_rate_per_min=len(h) / (sum(durations) / 60) if d else float('nan'),
                 n_timeout=o.count('timeout'), n_wrong=o.count('wrong'))
 out_m = metrics(outward); all_m = metrics([True] * len(outcomes))
 row = dict(label=args.label, train_seed=args.train_seed, copilot=args.copilot,

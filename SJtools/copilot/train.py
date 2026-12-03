@@ -83,6 +83,7 @@ parser.add_argument('-delay_scale', type=float, default=1.0, help='MODIFIED: mul
 parser.add_argument('-noise_range', type=float, nargs=2, default=None, help='MODIFIED: low high, randomise noise scale each trial')
 parser.add_argument('-delay_range', type=float, nargs=2, default=None, help='MODIFIED: low high, randomise delay scale each trial')
 parser.add_argument('-trial_per_episode',type=int,default=1,help="number of trials until episode outputs done. normally this is 1, but worth experimenting to help LSTM learn dynamic")
+parser.add_argument('-gamma', type=float, default=0.99, help='MODIFIED: discount factor (paper reports 0.98901; SB3 default is 0.99)')
 
 
 
@@ -236,7 +237,7 @@ tb_callback = TensorboardLoggerCallback(env=env,eval_env=eval_env,n_update_per_l
 policy_kwargs = {'net_arch':net_arch}
 
 if args.model == "RecurrentPPO":
-    model = RecurrentPPO(policy, env, n_steps=args.n_steps, learning_rate=learing_rate, batch_size=args.batch_size, seed=args.seed ,verbose=1, tensorboard_log=myFiles.tensorboard_log, device=args.device)
+    model = RecurrentPPO(policy, env, n_steps=args.n_steps, learning_rate=learing_rate, batch_size=args.batch_size, seed=args.seed, gamma=args.gamma,verbose=1, tensorboard_log=myFiles.tensorboard_log, device=args.device)
 if args.model == "PPO":
     model = PPO(policy, env, n_steps=args.n_steps, learning_rate=learing_rate, batch_size=args.batch_size, verbose=1, tensorboard_log=myFiles.tensorboard_log, policy_kwargs=policy_kwargs, device=args.device)
 
