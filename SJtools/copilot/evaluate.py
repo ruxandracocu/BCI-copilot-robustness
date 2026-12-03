@@ -1,0 +1,95 @@
+"""
+MODIFIED (new file, not part of Lee et al.'s code): evaluate a trained copilot.
+
+For one trained copilot, run a fixed number of centre-out-and-back trials against the
+surrogate user at a fixed noise / delay scale, with the copilot ON or OFF, and append
+one row of metrics to a CSV file.
+
+"Copilot OFF" sets the copilot's charge-field velocity to zero while keeping the decoder
+pathway identical (the code's built-in no-copilot mode also changes the decoder, which
+would confound the comparison).
+"""
+import argparse, csv, os, random, time
+import numpy as np
+import torch
+from sb3_contrib import RecurrentPPO
+
+import SJtools.copilot.env as envmod
+from SJtools.copilot.env import SJ4DirectionsEnv
+from modules.SJutil.TaskCopilotActionType.CTarget import ActionCTarget
+
+TICK_S = 0.02  # one environment step = one 20 ms simulator tick
+
+# ---------- 1. command-line options ----------
+p = argparse.ArgumentParser()
+p.add_argument('-model_path', required=True, help='trained copilot .zip')
+p.add_argument('-label', required=True, help='e.g. normal or robust')
+p.add_argument('-train_seed', type=int, required=True, help='seed the copilot was trained with (for the CSV)')
+p.add_argument('-copilot', choices=['on', 'off'], default='on')
+p.add_argument('-noise_scale', type=float, default=1.0)
+p.add_argument('-delay_scale', type=float, default=1.0)
+p.add_argument('-n_trials', type=int, default=200)
+p.add_argument('-eval_seed', type=int, default=1000)
+p.add_argument('-out', default='results/eval.csv')
+args = p.parse_args()
+
+# ---------- 2. seeds and a FIXED surrogate user (no randomisation at test time) ----------
+random.seed(args.eval_seed); np.random.seed(args.eval_seed); torch.manual_seed(args.eval_seed)
+envmod.NOISE_SCALE, envmod.DELAY_SCALE = args.noise_scale, args.delay_scale
+envmod.NOISE_RANGE = envmod.DELAY_RANGE = None
+
+# ---------- 3. copilot off = zero copilot pull, everything else identical ----------
+if args.copilot == 'off':
+    ActionCTarget.calc_copilot_charge_vel = lambda self, *a, **k: np.zeros(2)
+
+# ---------- 4. same environment settings as training ----------
+env = SJ4DirectionsEnv(isEval=True, softmax_type='normal_target', reward_type='baseLinDist.yaml',
+                       CSvalue=0.7, stillCS=0.0, holdtime=2.0, extra_targets_yaml='dir-8.yaml',
+                       obs=['targetEnd'], action=['chargeTargets'], action_param=['temperature', '1'],
+                       center_out_back=True, velReplaceSoftmax=True, hideMass=True)
+model = RecurrentPPO.load(args.model_path, device='cpu')
+
+# ---------- 5. run trials ----------
+outcomes, durations, outward = [], [], []  # hit/timeout/wrong; seconds; True if target is not the centre
+obs = env.reset(); lstm_state = None; episode_start = np.ones((1,), dtype=bool); steps = 0
+t0 = time.time()
+while len(outcomes) < args.n_trials:
+    action, lstm_state = model.predict(obs, state=lstm_state, episode_start=episode_start, deterministic=True)
+    n_before = len(env.trialResults)
+    obs, reward, done, info = env.step(action)
+    steps += 1
+    if len(env.trialResults) > n_before:           # a trial with a real target just ended
+        r = env.trialResults[-1]
+        outcomes.append('hit' if r > 0 else ('wrong' if r == -2 else 'timeout'))
+        durations.append(steps * TICK_S)
+        outward.append(bool(np.linalg.norm(info['target_pos']) > 1e-6))
+        steps = 0
+    episode_start = np.array([done])
+    if done:
+        obs = env.reset(); steps = 0          # a trial with a real
+
+# ---------- 6. metrics ----------
+# Outward trials (centre -> one of 8 targets) are the real test. A back trial after a failed
+# outward trial starts on the centre target and is a near-free hit, so we score outward trials
+# separately, and keep all-trial metrics too.
+def metrics(sel):
+    o = [x for x, k in zip(outcomes, sel) if k]; d = [x for x, k in zip(durations, sel) if k]
+    h = [t for x, t in zip(o, d) if x == 'hit']
+    return dict(n=len(o), success_pct=100 * len(h) / len(o) if o else float('nan'),
+                mean_hit_time_s=float(np.mean(h)) if h else float('nan'),
+                hit_rate_per_min=len(h) / (sum(d) / 60) if d else float('nan'),
+                n_timeout=o.count('timeout'), n_wrong=o.count('wrong'))
+out_m = metrics(outward); all_m = metrics([True] * len(outcomes))
+row = dict(label=args.label, train_seed=args.train_seed, copilot=args.copilot,
+           noise_scale=args.noise_scale, delay_scale=args.delay_scale, eval_seed=args.eval_seed)
+row.update({f'out_{k}': v for k, v in out_m.items()})
+row.update({f'all_{k}': v for k, v in all_m.items()})
+row.update(model_path=args.model_path, wall_s=round(time.time() - t0, 1))
+
+os.makedirs(os.path.dirname(args.out) or '.', exist_ok=True)
+new = not os.path.exists(args.out)
+with open(args.out, 'a', newline='') as f:
+    w = csv.DictWriter(f, fieldnames=list(row))
+    if new: w.writeheader()
+    w.writerow(row)
+print(row)
