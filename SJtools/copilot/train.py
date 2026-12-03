@@ -3,7 +3,7 @@ from SJtools.copilot.policy.BNPolicy import BNPolicy
 from SJtools.copilot.policy.CNNPolicy import CNNPolicy 
 from stable_baselines3 import PPO
 from sb3_contrib import RecurrentPPO
-from stable_baselines3.common.callbacks import EvalCallback, CallbackList
+from stable_baselines3.common.callbacks import EvalCallback, CallbackList, CheckpointCallback
 from SJtools.copilot.callbacks import LearningRateCallback,TensorboardLoggerCallback
 from SJtools.copilot.trainUtil import fileOrganizer, getDevice
 from stable_baselines3.common.monitor import Monitor
@@ -84,6 +84,7 @@ parser.add_argument('-noise_range', type=float, nargs=2, default=None, help='MOD
 parser.add_argument('-delay_range', type=float, nargs=2, default=None, help='MODIFIED: low high, randomise delay scale each trial')
 parser.add_argument('-trial_per_episode',type=int,default=1,help="number of trials until episode outputs done. normally this is 1, but worth experimenting to help LSTM learn dynamic")
 parser.add_argument('-gamma', type=float, default=0.99, help='MODIFIED: discount factor (paper reports 0.98901; SB3 default is 0.99)')
+parser.add_argument('-checkpoint_freq', type=int, default=0, help='MODIFIED: save a copy of the copilot every N steps (0 = off)')
 
 
 
@@ -263,6 +264,9 @@ if wandbUsed:
 
 if wandbUsed: callback = [eval_callback, lr_callback, tb_callback, WandbCallback()]
 else: callback = [eval_callback, lr_callback, tb_callback]
+# MODIFIED: save periodic snapshots so learning curves can be evaluated afterwards
+if args.checkpoint_freq > 0:
+    callback.append(CheckpointCallback(save_freq=args.checkpoint_freq, save_path=os.path.join(myFiles.runFolder, 'checkpoints'), name_prefix='ckpt'))
 model.learn(total_timesteps=args.timesteps,log_interval=args.log_interval, callback=callback)
 
 """ saving model """
