@@ -51,6 +51,7 @@ model = RecurrentPPO.load(args.model_path, device='cpu')
 
 # ---------- 5. run trials ----------
 outcomes, durations, outward = [], [], []  # hit/timeout/wrong; seconds; True if target is not the centre
+infer = []; tick_ok = 0; tick_n = 0        # goal inference counters
 obs = env.reset(); lstm_state = None; episode_start = np.ones((1,), dtype=bool); steps = 0
 t0 = time.time()
 while len(outcomes) < args.n_trials:
@@ -58,15 +59,21 @@ while len(outcomes) < args.n_trials:
     n_before = len(env.trialResults)
     obs, reward, done, info = env.step(action)
     steps += 1
+    tgt = info['target_pos']
+    if not np.isnan(tgt).any():
+        tp = env.taskGame.TaskCopilotAction.ActionType.targetsPos
+        true_idx = int(np.argmin([np.linalg.norm(q - tgt) for q in tp]))
+        tick_n += 1; tick_ok += int(np.argmax(action) == true_idx)
     if len(env.trialResults) > n_before:           # a trial with a real target just ended
         r = env.trialResults[-1]
         outcomes.append('hit' if r > 0 else ('wrong' if r == -2 else 'timeout'))
         durations.append(steps * TICK_S)
         outward.append(bool(np.linalg.norm(info['target_pos']) > 1e-6))
-        steps = 0
+        infer.append(tick_ok / tick_n if tick_n else float('nan'))
+        steps = 0; tick_ok = 0; tick_n = 0
     episode_start = np.array([done])
     if done:
-        obs = env.reset(); steps = 0          # a trial with a real
+        obs = env.reset(); steps = 0; tick_ok = 0; tick_n = 0         # a trial with a real
 
 # ---------- 6. metrics ----------
 # Outward trials (centre -> one of 8 targets) are the real test. A back trial after a failed
@@ -75,10 +82,12 @@ while len(outcomes) < args.n_trials:
 def metrics(sel):
     o = [x for x, k in zip(outcomes, sel) if k]; d = [x for x, k in zip(durations, sel) if k]
     h = [t for x, t in zip(o, d) if x == 'hit']
+    g = [x for x, k in zip(infer, sel) if k]
     return dict(n=len(o), success_pct=100 * len(h) / len(o) if o else float('nan'),
                 mean_hit_time_s=float(np.mean(h)) if h else float('nan'),
                 hit_rate_per_min=len(h) / (sum(durations) / 60) if d else float('nan'),
-                n_timeout=o.count('timeout'), n_wrong=o.count('wrong'))
+                n_timeout=o.count('timeout'), n_wrong=o.count('wrong'),
+                goal_infer_pct=100 * float(np.nanmean(g)) if g else float('nan'))
 out_m = metrics(outward); all_m = metrics([True] * len(outcomes))
 row = dict(label=args.label, train_seed=args.train_seed, copilot=args.copilot,
            noise_scale=args.noise_scale, delay_scale=args.delay_scale, eval_seed=args.eval_seed)
