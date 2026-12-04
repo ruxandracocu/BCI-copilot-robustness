@@ -85,7 +85,7 @@ def metrics(sel):
     g = [x for x, k in zip(infer, sel) if k]
     return dict(n=len(o), success_pct=100 * len(h) / len(o) if o else float('nan'),
                 mean_hit_time_s=float(np.mean(h)) if h else float('nan'),
-                hit_rate_per_min=len(h) / (sum(durations) / 60) if d else float('nan'),
+                hit_rate_per_min=len(h) / (sum(d) / 60) if d else float('nan'),
                 n_timeout=o.count('timeout'), n_wrong=o.count('wrong'),
                 goal_infer_pct=100 * float(np.nanmean(g)) if g else float('nan'))
 out_m = metrics(outward); all_m = metrics([True] * len(outcomes))
