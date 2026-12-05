@@ -19,6 +19,7 @@ from SJtools.copilot.env import SJ4DirectionsEnv
 from modules.SJutil.TaskCopilotActionType.CTarget import ActionCTarget
 
 TICK_S = 0.02  # one environment step = one 20 ms simulator tick
+TEMPERATURE = 1.0  # MODIFIED: must match -action_param temperature used in training
 
 # ---------- 1. command-line options ----------
 p = argparse.ArgumentParser()
@@ -52,6 +53,7 @@ model = RecurrentPPO.load(args.model_path, device='cpu')
 # ---------- 5. run trials ----------
 outcomes, durations, outward = [], [], []  # hit/timeout/wrong; seconds; True if target is not the centre
 infer = []; tick_ok = 0; tick_n = 0        # goal inference counters
+cshare = []; tick_share = 0.0              # MODIFIED: charge share on the true target
 obs = env.reset(); lstm_state = None; episode_start = np.ones((1,), dtype=bool); steps = 0
 t0 = time.time()
 while len(outcomes) < args.n_trials:
@@ -64,16 +66,19 @@ while len(outcomes) < args.n_trials:
         tp = env.taskGame.TaskCopilotAction.ActionType.targetsPos
         true_idx = int(np.argmin([np.linalg.norm(q - tgt) for q in tp]))
         tick_n += 1; tick_ok += int(np.argmax(action) == true_idx)
+        c = np.exp((np.clip(np.ravel(action), -1, 1) + 1) / 2 / TEMPERATURE)  # Lee's charge formula
+        tick_share += float(c[true_idx] / c.sum())
     if len(env.trialResults) > n_before:           # a trial with a real target just ended
         r = env.trialResults[-1]
         outcomes.append('hit' if r > 0 else ('wrong' if r == -2 else 'timeout'))
         durations.append(steps * TICK_S)
         outward.append(bool(np.linalg.norm(info['target_pos']) > 1e-6))
         infer.append(tick_ok / tick_n if tick_n else float('nan'))
-        steps = 0; tick_ok = 0; tick_n = 0
+        cshare.append(tick_share / tick_n if tick_n else float('nan'))
+        steps = 0; tick_ok = 0; tick_n = 0; tick_share = 0.0
     episode_start = np.array([done])
     if done:
-        obs = env.reset(); steps = 0; tick_ok = 0; tick_n = 0         # a trial with a real
+        obs = env.reset(); steps = 0; tick_ok = 0; tick_n = 0; tick_share = 0.0         # a trial with a real
 
 # ---------- 6. metrics ----------
 # Outward trials (centre -> one of 8 targets) are the real test. A back trial after a failed
@@ -83,11 +88,13 @@ def metrics(sel):
     o = [x for x, k in zip(outcomes, sel) if k]; d = [x for x, k in zip(durations, sel) if k]
     h = [t for x, t in zip(o, d) if x == 'hit']
     g = [x for x, k in zip(infer, sel) if k]
+    s = [x for x, k in zip(cshare, sel) if k]
     return dict(n=len(o), success_pct=100 * len(h) / len(o) if o else float('nan'),
                 mean_hit_time_s=float(np.mean(h)) if h else float('nan'),
                 hit_rate_per_min=len(h) / (sum(d) / 60) if d else float('nan'),
                 n_timeout=o.count('timeout'), n_wrong=o.count('wrong'),
-                goal_infer_pct=100 * float(np.nanmean(g)) if g else float('nan'))
+                goal_infer_pct=100 * float(np.nanmean(g)) if g else float('nan'),
+                charge_share_pct=100 * float(np.nanmean(s)) if s else float('nan'))
 out_m = metrics(outward); all_m = metrics([True] * len(outcomes))
 row = dict(label=args.label, train_seed=args.train_seed, copilot=args.copilot,
            noise_scale=args.noise_scale, delay_scale=args.delay_scale, eval_seed=args.eval_seed)
