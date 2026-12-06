@@ -1,0 +1,20 @@
+# Settings shared by every condition: Lee et al.'s README training command,
+# with the paper's discount factor (0.98901) and checkpoints for learning curves.
+-model=RecurrentPPO
+-batch_size=512
+-n_steps=2048
+-timesteps=1200000
+-gamma 0.98901
+-checkpoint_freq 50000
+-action chargeTargets
+-action_param temperature 1
+-obs targetEnd
+-holdtime=2.0
+-stillCS=0.0
+-lr_scheduler=constant
+-softmax_type=normal_target
+-velReplaceSoftmax
+-reward_type=baseLinDist.yaml
+-center_out_back
+-extra_targets_yaml=dir-8.yaml
+-no_wandb

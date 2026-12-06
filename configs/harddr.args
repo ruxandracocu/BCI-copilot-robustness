@@ -1,0 +1,2 @@
+# Hard DR (follow-up): noise scale redrawn each trial from U[0.8, 1.8] (average x1.3)
+-noise_range 0.8 1.8

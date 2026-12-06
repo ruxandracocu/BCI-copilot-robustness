@@ -1,0 +1,2 @@
+# Narrow DR: noise scale redrawn each trial from U[0.5, 1.5] (average x1)
+-noise_range 0.5 1.5
