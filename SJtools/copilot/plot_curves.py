@@ -1,33 +1,36 @@
-# MODIFIED: new file. Learning curves from the checkpoint exams.
+# MODIFIED: new file. Learning curves from the checkpoint exams (paper Fig 1; compare Lee Ext. Data Fig. 5).
 import glob, re
 import pandas as pd
 import matplotlib.pyplot as plt
 
-# 1. read every curve CSV into one table
-df = pd.concat([pd.read_csv(f) for f in glob.glob('results/curve_*.csv')])
+NAMES = {'normal': 'Baseline', 'narrow': 'Narrow DR (0.5-1.5)', 'robust': 'Wide DR (0.5-2.5)'}
+COLORS = {'normal': 'purple', 'narrow': 'teal', 'robust': 'crimson'}
 
-# 2. work out the training step from the file name
+# 1. read every learning-curve exam; the training step comes from the checkpoint file name
+df = pd.concat([pd.read_csv(f) for f in glob.glob('results/curve_*.csv')])
 def step(path):
     m = re.search(r'ckpt_(\d+)_steps', path)
     return int(m.group(1)) if m else 1200128   # last_model = end of training
 df['step'] = df['model_path'].apply(step)
 
-# 3. one panel per metric, mean across seeds with a +-1 SD band
-metrics = [('out_success_pct', 'Success (%)'),
-           ('out_mean_hit_time_s', 'Hit time (s)'),
-           ('out_hit_rate_per_min', 'Hit rate (per min)'),
-           ('out_goal_infer_pct', 'Goal inference (%)')]
-fig, axes = plt.subplots(1, 4, figsize=(16, 3.5))
-for label, grp in df.groupby('label'):
-    g = grp.groupby('step')
-    for ax, (col, name) in zip(axes, metrics):
-        m, s = g[col].mean(), g[col].std()
-        ax.plot(m.index, m, label=f'{label} (n={grp.train_seed.nunique()})')
-        ax.fill_between(m.index, m - s, m + s, alpha=0.2)
-        ax.set_xlabel('Training steps'); ax.set_title(name)
-axes[0].legend()
+# 2. four panels, mean +- SEM band across seeds (as in Lee's figure)
+panels = [('out_success_pct', 'Success (%)'), ('out_mean_hit_time_s', 'Hit time (s)'),
+          ('out_hit_rate_per_min', 'Hit rate (targets/min)'), ('out_charge_share_pct', 'Charge on true target (%)')]
+fig, axes = plt.subplots(1, 4, figsize=(16, 3.6))
+for label in ['normal', 'narrow', 'robust']:
+    sub = df[df.label == label]; g = sub.groupby('step')
+    for ax, (c, title) in zip(axes, panels):
+        m, se = g[c].mean(), g[c].sem()
+        ax.plot(m.index / 1e6, m, color=COLORS[label], label=f'{NAMES[label]} (n={sub.train_seed.nunique()})')
+        ax.fill_between(m.index / 1e6, m - se, m + se, color=COLORS[label], alpha=0.2)
+        ax.set_title(title, fontsize=10); ax.set_xlabel('Training steps (millions)')
+axes[3].axhline(100 / 9, color='grey', ls=':')
+axes[0].legend(fontsize=8)
+for i, ax in enumerate(axes):
+    ax.text(-0.12, 1.05, 'abcd'[i], transform=ax.transAxes, fontsize=12, fontweight='bold')
 
-# 4. save the figure and print the final numbers
+# 3. save and print the final-model numbers
 plt.tight_layout()
-plt.savefig('figures/learning_curves.png', dpi=200)
-print(df[df.step == 1200128].groupby('label')[[c for c, _ in metrics]].agg(['mean', 'std']).round(2).T)
+plt.savefig('figures/learning_curves.png', dpi=300)
+final = df[df.step == 1200128]
+print(final.groupby('label')[[c for c, _ in panels]].agg(['mean', 'sem']).round(2).T.to_string())
