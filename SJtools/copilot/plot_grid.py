@@ -3,6 +3,7 @@
 import sys, glob
 import pandas as pd
 import matplotlib.pyplot as plt
+plt.rcParams.update({'font.size': 7, 'axes.titlesize': 7.5, 'legend.fontsize': 6})   # sized for print
 
 # 1. which grid to plot, group names, colours and markers
 kind = sys.argv[1] if len(sys.argv) > 1 else 'noise'
@@ -17,31 +18,34 @@ off = pd.read_csv(f'results/{prefix}_off.csv').set_index(col).sort_index()
 M = 'out_hit_rate_per_min'
 on['adv'] = on[M] - on[col].map(off[M])
 
-# 3. three panels, mean +- SEM across seeds
+# 3. three panels, mean +- SEM across seeds, drawn at full IEEE page width (7.16 inches)
 panels = [(M, 'Hit rate (targets/min)'),
-          ('adv', 'Advantage over no copilot (targets/min)'),
+          ('adv', 'Advantage (targets/min)'),
           ('out_charge_share_pct', 'Charge on true target (%)')]
-fig, axes = plt.subplots(1, 3, figsize=(13, 3.6))
+fig, axes = plt.subplots(1, 3, figsize=(7.16, 2.3))
 for label in ['normal', 'narrow', 'robust']:
     sub = on[on.label == label]; g = sub.groupby(col)
+    if sub.empty: continue
     for ax, (c, title) in zip(axes, panels):
         m, se = g[c].mean(), g[c].sem()
-        ax.errorbar(m.index, m, yerr=se, marker=MARKERS[label], ms=4, capsize=3, color=COLORS[label],
+        ax.errorbar(m.index, m, yerr=se, marker=MARKERS[label], ms=3, capsize=2, lw=1, color=COLORS[label],
                     label=f'{NAMES[label]} (n={sub.train_seed.nunique()})')
-axes[0].plot(off.index, off[M], 'k--', marker='s', ms=4, label='No copilot')
-axes[1].axhline(0, color='grey', ls=':')
+axes[0].plot(off.index, off[M], 'k--', marker='s', ms=3, lw=1, label='No copilot')
+axes[1].axhline(0, color='grey', ls=':', lw=0.8)
 if kind == 'noise':
     axes[1].axvspan(1.15, 1.55, color='grey', alpha=0.12)   # pre-registered H2 test range (x1.2 to x1.5)
-axes[2].axhline(100 / 9, color='grey', ls=':')   # chance: charge spread evenly over 9 targets
+axes[2].axhline(100 / 9, color='grey', ls=':', lw=0.8)      # chance: charge spread evenly over 9 targets
 for ax, (c, title) in zip(axes, panels):
-    ax.set_title(title, fontsize=10); ax.set_xlabel(f'Surrogate {kind} scale')
-axes[0].legend(fontsize=8)
+    ax.set_title(title); ax.set_xlabel(f'Surrogate {kind} scale')
+fig.legend(*axes[0].get_legend_handles_labels(), loc='lower center', ncol=4, frameon=False)
 for i, ax in enumerate(axes):
-    ax.text(-0.12, 1.05, 'abc'[i], transform=ax.transAxes, fontsize=12, fontweight='bold')
+    ax.text(-0.2, 1.06, 'abc'[i], transform=ax.transAxes, fontsize=9, fontweight='bold')
 
-# 4. save the figure and print the numbers for the results section
-plt.tight_layout()
+# 4. save as PNG (to view) and PDF (vector, for the paper), and print the numbers
+plt.tight_layout(rect=(0, 0.1, 1, 1))   # leave room at the bottom for the legend
 plt.savefig(f'figures/{kind}_grid.png', dpi=300)
+plt.savefig(f'figures/{kind}_grid.pdf')
+plt.savefig(f'../{kind}_grid.pdf')   # copy in the main coursework folder, for writing the paper
 cols = [M, 'adv', 'out_charge_share_pct', 'out_success_pct']
 print(on.groupby(['label', col])[cols].agg(['mean', 'sem']).round(2).to_string())
 print(off[[M, 'out_success_pct']].round(2))
