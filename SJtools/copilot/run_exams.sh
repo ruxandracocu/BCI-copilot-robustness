@@ -18,13 +18,11 @@ no_copilot() {           # the no-copilot control at every noise and delay level
   for d in $DELAY; do $E -model_path $M -label off -train_seed 0 -copilot off -delay_scale $d -n_trials 400 -out results/delay_off.csv; done
 }
 
-# wave 1: normal copilots + control (9 at once)
-for r in normal_s{1..8}; do exams_for $r > /dev/null 2>&1 & done
-no_copilot > /dev/null 2>&1 &
-wait; echo "wave 1 done: $(date)"
-# wave 2: narrow copilots (8 at once)
-for r in narrow_s{1..8}; do exams_for $r > /dev/null 2>&1 & done
-wait; echo "wave 2 done: $(date)"
-# wave 3: wide copilots (8 at once)
-for r in robust_s{1..8}; do exams_for $r > /dev/null 2>&1 & done
-wait; echo "ALL DONE: $(date)"
+# one wave per group named on the command line, 8 copilots at once
+# e.g. ./SJtools/copilot/run_exams.sh normal narrow robust hard harddr
+for g in "$@"; do
+  for r in ${g}_s{1..8}; do exams_for $r > /dev/null 2>&1 & done
+  [[ $g == normal ]] && no_copilot > /dev/null 2>&1 &
+  wait; echo "$g done: $(date)"
+done
+echo "ALL DONE: $(date)"

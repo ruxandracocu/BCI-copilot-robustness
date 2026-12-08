@@ -2,10 +2,15 @@
 import glob, re
 import pandas as pd
 import matplotlib.pyplot as plt
-plt.rcParams.update({'font.size': 7, 'axes.titlesize': 7.5, 'legend.fontsize': 6})   # sized for print
+import sys
 
-NAMES = {'normal': 'Baseline', 'narrow': 'Narrow DR (0.5-1.5)', 'robust': 'Wide DR (0.5-2.5)'}
-COLORS = {'normal': 'purple', 'narrow': 'teal', 'robust': 'crimson'}
+plt.rcParams.update({'font.size': 7, 'axes.titlesize': 7.5, 'legend.fontsize': 6})   # sized for print
+groups = sys.argv[1:] or ['normal', 'narrow', 'robust']          # which copilots to draw
+tag = '' if groups == ['normal', 'narrow', 'robust'] else '_followup'
+NAMES = {'normal': 'Baseline', 'narrow': 'Narrow DR (0.5-1.5)', 'robust': 'Wide DR (0.5-2.5)',
+         'hard': 'Hard fixed (x1.3)', 'harddr': 'Hard DR (0.8-1.8)', 'easy': 'Easy fixed (x0.75)'}
+COLORS = {'normal': 'purple', 'narrow': 'teal', 'robust': 'crimson',
+          'hard': 'darkorange', 'harddr': 'olive', 'easy': 'royalblue'}
 
 # 1. read every learning-curve exam; the training step comes from the checkpoint file name
 df = pd.concat([pd.read_csv(f) for f in glob.glob('results/curve_*.csv')])
@@ -18,7 +23,7 @@ df['step'] = df['model_path'].apply(step)
 panels = [('out_success_pct', 'Success (%)'), ('out_mean_hit_time_s', 'Hit time (s)'),
           ('out_hit_rate_per_min', 'Hit rate (targets/min)'), ('out_charge_share_pct', 'Charge on true target (%)')]
 fig, axes = plt.subplots(2, 2, figsize=(7.16, 4.2)); axes = axes.ravel()
-for label in ['normal', 'narrow', 'robust']:
+for label in groups:
     sub = df[df.label == label]; g = sub.groupby('step')
     if sub.empty: continue
     for ax, (c, title) in zip(axes, panels):
@@ -33,8 +38,8 @@ for i, ax in enumerate(axes):
 
 # 3. save as PNG and PDF, and print the final-model numbers
 plt.tight_layout()
-plt.savefig('figures/learning_curves.png', dpi=300)
-plt.savefig('figures/learning_curves.pdf')
-plt.savefig('../learning_curves.pdf')   # copy in the main coursework folder, for writing the paper
+plt.savefig(f'figures/learning_curves{tag}.png', dpi=300)
+plt.savefig(f'figures/learning_curves{tag}.pdf')
+plt.savefig(f'../learning_curves{tag}.pdf')   # copy in the main coursework folder, for writing the paper
 final = df[df.step == 1200128]
 print(final.groupby('label')[[c for c, _ in panels]].agg(['mean', 'sem']).round(2).T.to_string())

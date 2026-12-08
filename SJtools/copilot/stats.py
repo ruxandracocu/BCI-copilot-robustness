@@ -29,11 +29,24 @@ def paired(a, b):
     return dict(n=len(d), mean_diff=d.mean(),
                 ci_low=np.percentile(boot, 2.5), ci_high=np.percentile(boot, 97.5),
                 cohens_dz=d.mean() / d.std(ddof=1), p_perm=p)
+def unpaired(a, b):
+    x = per_seed.loc[a, 'high'].dropna().values
+    y = per_seed.loc[b, 'high'].dropna().values
+    pool, n = np.concatenate([x, y]), len(x)
+    diffs = np.array([pool[list(s)].mean() - np.delete(pool, list(s)).mean()
+                      for s in itertools.combinations(range(len(pool)), n)])   # every split into two groups
+    p = np.mean(np.abs(diffs) >= abs(x.mean() - y.mean()) - 1e-12)              # exact unpaired p-value
+    r2 = np.random.default_rng(1)                                               # own random numbers, so the paired CIs don't change
+    boot = r2.choice(x, (10000, len(x))).mean(axis=1) - r2.choice(y, (10000, len(y))).mean(axis=1)
+    sp = np.sqrt(((len(x) - 1) * x.var(ddof=1) + (len(y) - 1) * y.var(ddof=1)) / (len(x) + len(y) - 2))
+    return dict(ci_low_unp=np.percentile(boot, 2.5), ci_high_unp=np.percentile(boot, 97.5),
+                cohens_d=(x.mean() - y.mean()) / sp, p_unpaired=p)
 
 tests = [('narrow', 'normal', 'H2 (pre-registered)'), ('robust', 'normal', 'secondary'),
-         ('hard', 'normal', 'follow-up Q1'), ('harddr', 'hard', 'follow-up Q2')]
+         ('hard', 'normal', 'follow-up Q1'), ('harddr', 'hard', 'follow-up Q2'),
+         ('easy', 'normal', 'follow-up Q3')]
 labels = set(per_seed.index.get_level_values(0))
-res = pd.DataFrame([dict(comparison=f'{a} - {b}', role=r, **paired(a, b))
+res = pd.DataFrame([dict(comparison=f'{a} - {b}', role=r, **paired(a, b), **unpaired(a, b))
                     for a, b, r in tests if a in labels and b in labels])
 
 # 4. Holm correction across the follow-up questions (the pre-registered H2 is tested on its own)
@@ -43,9 +56,11 @@ def holm(p):
         run = max(run, (m - k) * p[i]); adj[i] = min(1.0, run)
     return adj
 res['p_holm'] = np.nan
+res['p_holm_unp'] = np.nan
 fu = res.role.str.startswith('follow-up')
 if fu.any():
     res.loc[fu, 'p_holm'] = holm(res.loc[fu, 'p_perm'].values)
+    res.loc[fu, 'p_holm_unp'] = holm(res.loc[fu, 'p_unpaired'].values)
 
 # 5. cost at normal noise, and H1 (how much of the x1 advantage the Baseline keeps at x2)
 x1 = per_seed['x1'].groupby(level=0).mean()
