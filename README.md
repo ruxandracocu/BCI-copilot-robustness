@@ -45,20 +45,21 @@ Everything not listed here is Lee et al.'s code, unchanged. Changes are marked w
 
 ## Setup
 
-Tested on a MacBook Air (Apple M1, 8 GB), macOS, CPU only, Python 3.8.
+Tested on a MacBook Air (Apple M1, 8 GB), macOS, CPU only, Python 3.8.20.
 
 The environment was made with [uv](https://docs.astral.sh/uv/) (0.13.9), which also downloads Python 3.8:
 
 ```
 uv venv --python 3.8 .venv
 source .venv/bin/activate
-uv pip install pip setuptools==65.5.0 wheel==0.38.4
+uv pip install pip==23.0.1 setuptools==65.5.0 wheel==0.38.4
+pip install --no-build-isolation gym==0.21.0
 pip install -r requirements-lock.txt
 ```
 
-Without uv, with Python 3.8 installed: `python3.8 -m venv .venv`, activate it, then `pip install setuptools==65.5.0 wheel==0.38.4` and `pip install -r requirements-lock.txt`.
+Without uv, with Python 3.8 installed: `python3.8 -m venv .venv`, activate it, then run the three `pip install` lines (first `pip install pip==23.0.1 setuptools==65.5.0 wheel==0.38.4`).
 
-`requirements-lock.txt` lists the exact package versions used (including `stable-baselines3==1.6.2`, `sb3-contrib==1.6.2`, `gym==0.21.0`, `torch==2.1.0`). The older `setuptools` and `wheel` are needed because `gym==0.21` will not install with newer ones. Run every command below from the repository root.
+`requirements-lock.txt` lists the exact package versions used (including `stable-baselines3==1.6.2`, `sb3-contrib==1.6.2`, `gym==0.21.0`, `torch==2.1.0`). `gym==0.21` only builds with these older `pip`, `setuptools` and `wheel` versions and without build isolation, so it is installed on its own first. Run every command below from the repository root.
 
 ## Conditions
 
