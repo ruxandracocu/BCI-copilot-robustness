@@ -190,3 +190,8 @@ results/sanity.csv
 results/test.csv
 figures/robustness_grid.png
 results/test*
+
+# training and exam logs are part of the raw results (setup speed tests excluded)
+!logs/*.log
+!logs/_incomplete/*.log
+logs/speed_*.log

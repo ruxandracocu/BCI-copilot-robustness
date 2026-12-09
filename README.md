@@ -13,6 +13,21 @@ Lee et al. train a recurrent PPO copilot against one fixed simulated (surrogate)
 
 All experiments use simulated users only.
 
+### Hypotheses and tests
+
+The main measure is the **high-noise advantage**: the copilot's outward hit rate minus the no-copilot hit rate (targets per minute), averaged over test noise ×1.2, ×1.3, ×1.4 and ×1.5. Each comparison uses one value per copilot, 8 copilots per group. H2 and Q1–Q3 were written down before any of their results were seen. H1 and the Wide DR comparison were written into the 4 Dec plan after the first Baseline and Wide DR noise grids had been seen, so they are not blind.
+
+| Label | Comparison | Prediction | Written down |
+|---|---|---|---|
+| H1 | Baseline: share of its ×1 advantage it keeps at ×2 | Descriptive, no predicted direction | 4 Dec, after first Baseline results |
+| H2 (primary) | Narrow DR − Baseline | Narrow DR has the larger high-noise advantage | 4 Dec, before any Narrow DR test |
+| Secondary | Wide DR − Baseline | No predicted direction | 4 Dec, after first Wide DR results |
+| Q1 | Hard fixed − Baseline | No predicted direction | 6 Dec, before training any follow-up copilot |
+| Q2 | Hard DR − Hard fixed | No predicted direction | 6 Dec, before training any follow-up copilot |
+| Q3 | Easy fixed − Baseline | Easy fixed has the larger high-noise advantage | 8 Dec, before training Easy fixed |
+
+H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. Each test reports the mean difference, a bootstrap 95% CI, effect sizes, and exact paired and unpaired permutation p-values (see "How the tests work"). The results are in `results/stats.csv`.
+
 ## Main findings
 
 - The copilot's benefit grows as the user gets noisier: 1.5× the user alone at Lee et al.'s noise level, 4.6× at ×1.5. It also helps strongly with slower users, without being trained on them.
@@ -125,15 +140,28 @@ For each copilot this writes `results/grid_<run>.csv` (10 noise levels, ×0.5 to
 - Advantage = copilot hit rate minus no-copilot hit rate at the same level.
 - Charge share = the share of the copilot's charge on the true target, averaged over each trial.
 
-`stats.py` reports, for each comparison, the mean difference in high-noise advantage (mean over noise ×1.2 to ×1.5), a bootstrap 95% CI (10,000 resamples, fixed seed), effect sizes, and exact paired (sign-flip) and unpaired (all 12,870 splits) permutation tests, with Holm correction across the follow-up questions. The planned analyses were written down before the corresponding results were seen; the dates are in `LABNOTES.md`.
+`stats.py` reports, for each comparison, the mean difference in high-noise advantage (mean over noise ×1.2 to ×1.5), a bootstrap 95% CI (10,000 resamples, fixed seed), effect sizes, and exact paired (sign-flip) and unpaired (all 12,870 splits) permutation tests, with Holm correction across the follow-up questions. When each analysis was written down is shown in "Hypotheses and tests" above; the full record is in `LABNOTES.md`.
 
 ## Notes
 
 - All random number generators are seeded, but reruns can differ by small floating-point amounts (thread scheduling, other hardware). Conclusions should not change.
+- Training and test logs are in `logs/`: one `<condition>_s<seed>.log` per copilot, plus `exams_*.log`. `logs/_incomplete/` holds the four Hard fixed runs stopped at about 950k steps when the laptop shut down (7 Dec). They were retrained from scratch and are not used in the results.
 - Trained models (`SJtools/copilot/runs/`) are not in the repository because of their size; the full route regenerates them.
 - My local `SJtools/copilot/runs/` also contains early test runs from setting up (for example `dials_*`, `gamma_*`, `speed_par_*`); they are not used in the paper and are not in the repository.
 - Differences found between Lee et al.'s paper and released code are listed in the paper and in `LABNOTES.md`. Where they differ, this project follows the released code.
 - The lab record of every step, problem and decision is in `LABNOTES.md`.
+
+## Known limitations
+
+- **Simulated users only.** Every result comes from Lee et al.'s surrogate user, with no EEG and no human participants. The two dials change only its aiming noise and its timing. Real users also adapt, tire and change over a session, which the surrogate does not model.
+- **Partial reproduction of the baseline.** The released code runs 20 ms ticks (500-tick timeout), while the paper ran its tasks at 50 ms ticks. The Baseline copilot reaches about 77–80% outward success, against about 65% in Lee et al.'s Extended Data Fig. 5. The learning-curve shape matches the paper (plateau by about 400k steps), but the absolute numbers do not. This project follows the released code.
+- **Delay is only tested, never trained on.** No copilot was trained on a slower user, so the delay results show how far the Baseline's benefit transfers, not whether training on delay would help.
+- **One training budget and one set of hyperparameters.** Every condition uses Lee et al.'s settings and 1.2M steps, with no per-condition tuning. Wide DR was still improving at 1.2M steps, so part of its deficit may be a budget effect. The Hard copilots had plateaued by 0.4–0.6M steps.
+- **Limited domain randomisation.** Only uniform per-trial randomisation of the noise scale was tested, over three ranges. Other schemes, such as randomising delay or using a curriculum, might behave differently.
+- **Sample size and pairing.** There are 8 seeds per group. The same seed number in two conditions is a shared label, not a true pair, because the random streams diverge at once. Both paired and unpaired tests are reported for this reason.
+- **Test protocol.** Each copilot is tested with one test seed (1000) and 400 trials per level. One no-copilot control run per level is shared by every copilot, so noise in that control shifts all advantages equally. It cancels out of between-group comparisons but not out of absolute advantages. Only outward trials are scored.
+- **Charge share is a weak measure.** At temperature 1 the softmax caps any one target at 25.4% of the charge (chance is 11.1%).
+- **Small numerical differences.** Reruns on other hardware can differ by small floating-point amounts.
 
 ## Licence and attribution
 
