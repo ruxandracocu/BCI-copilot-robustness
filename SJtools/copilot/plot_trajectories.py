@@ -69,4 +69,3 @@ ActionCTarget.calc_copilot_charge_vel = PULL
 plt.tight_layout()
 plt.savefig('figures/trajectories.png', dpi=300)
 plt.savefig('figures/trajectories.pdf')
-plt.savefig('../trajectories.pdf')

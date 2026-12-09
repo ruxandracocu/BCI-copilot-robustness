@@ -49,7 +49,6 @@ for i, ax in enumerate(axes):
 plt.tight_layout(rect=(0, 0.1, 1, 1))   # leave room at the bottom for the legend
 plt.savefig(f'figures/{kind}_grid{tag}.png', dpi=300)
 plt.savefig(f'figures/{kind}_grid{tag}.pdf')
-plt.savefig(f'../{kind}_grid{tag}.pdf')   # copy in the main coursework folder, for writing the paper
 cols = [M, 'adv', 'out_charge_share_pct', 'out_success_pct']
 print(on.groupby(['label', col])[cols].agg(['mean', 'sem']).round(2).to_string())
 print(off[[M, 'out_success_pct']].round(2))

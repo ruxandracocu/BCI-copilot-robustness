@@ -15,11 +15,11 @@ All experiments use simulated users only.
 
 ### Hypotheses and tests
 
-The main measure is the **high-noise advantage**: the copilot's outward hit rate minus the no-copilot hit rate (targets per minute), averaged over test noise ×1.2, ×1.3, ×1.4 and ×1.5. Each comparison uses one value per copilot, 8 copilots per group. H2 and Q1–Q3 were written down before any of their results were seen. H1 and the Wide DR comparison were written into the 4 Dec plan after the first Baseline and Wide DR noise grids had been seen, so they are not blind.
+The main measure is the **high-noise advantage**: the copilot's outward hit rate minus the no-copilot hit rate (targets per minute), averaged over test noise ×1.2, ×1.3, ×1.4 and ×1.5. Each comparison uses one value per copilot, 8 copilots per group. H1, H2 and Q1–Q3 were written down before any of their results were seen. The Wide DR comparison was written into the 4 Dec plan after the first Wide DR noise grid had been seen, so it is not blind.
 
 | Label | Comparison | Prediction | Written down |
 |---|---|---|---|
-| H1 | Baseline: share of its ×1 advantage it keeps at ×2 | Descriptive, no predicted direction | 4 Dec, after first Baseline results |
+| H1 | Baseline: share of its ×1 advantage it keeps at ×2 | Loses at least 50% (keeps 50% or less) | Project plan, before any results |
 | H2 (primary) | Narrow DR − Baseline | Narrow DR has the larger high-noise advantage | 4 Dec, before any Narrow DR test |
 | Secondary | Wide DR − Baseline | No predicted direction | 4 Dec, after first Wide DR results |
 | Q1 | Hard fixed − Baseline | No predicted direction | 6 Dec, before training any follow-up copilot |

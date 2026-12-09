@@ -50,4 +50,3 @@ fig.legend(*axes[0].get_legend_handles_labels(), loc='lower center', ncol=3, fra
 plt.tight_layout(rect=(0, 0.16, 1, 1))   # leave room at the bottom for the legend
 plt.savefig('figures/summary.png', dpi=300)
 plt.savefig('figures/summary.pdf')
-plt.savefig('../summary.pdf')           # copy in the main coursework folder, for writing the paper

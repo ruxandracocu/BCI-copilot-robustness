@@ -40,6 +40,5 @@ for i, ax in enumerate(axes):
 plt.tight_layout()
 plt.savefig(f'figures/learning_curves{tag}.png', dpi=300)
 plt.savefig(f'figures/learning_curves{tag}.pdf')
-plt.savefig(f'../learning_curves{tag}.pdf')   # copy in the main coursework folder, for writing the paper
 final = df[df.step == 1200128]
 print(final.groupby('label')[[c for c, _ in panels]].agg(['mean', 'sem']).round(2).T.to_string())
