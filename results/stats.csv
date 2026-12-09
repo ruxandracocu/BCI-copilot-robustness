@@ -1,0 +1,6 @@
+comparison,role,n,mean_diff,ci_low,ci_high,cohens_dz,p_perm,ci_low_unp,ci_high_unp,cohens_d,p_unpaired,p_holm,p_holm_unp
+narrow - normal,H2 (pre-registered),8,-0.1802,-0.4892,0.1954,-0.3339,0.3672,-0.475,0.1258,-0.5539,0.2824,,
+robust - normal,secondary,8,-0.9502,-1.2621,-0.6007,-1.8549,0.0078,-1.2944,-0.6001,-2.4796,0.0003,,
+hard - normal,follow-up Q1,8,-0.925,-1.1639,-0.7158,-2.6547,0.0078,-1.2034,-0.6359,-2.9485,0.0003,0.0234,0.0009
+harddr - hard,follow-up Q2,8,0.124,-0.2221,0.4851,0.2217,0.5469,-0.1854,0.431,0.3661,0.4706,0.6719,0.5004
+easy - normal,follow-up Q3,8,-0.2095,-0.5344,0.1956,-0.3686,0.3359,-0.5298,0.1133,-0.6042,0.2502,0.6719,0.5004

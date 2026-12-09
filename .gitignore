@@ -180,3 +180,13 @@ cython_debug/
 #  and can be added to the global gitignore or merged into this file.  For a more nuclear
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
+
+# old or broken results, kept locally as a record (see LABNOTES), not part of the final results
+results/messy/
+results/old_hitrate/
+results/old_v2/
+results/aborted/
+results/sanity.csv
+results/test.csv
+figures/robustness_grid.png
+results/test*
