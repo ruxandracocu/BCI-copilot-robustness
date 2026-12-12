@@ -1,0 +1,105 @@
+# Lab notes: BCI copilot robustness (BIOE70077 coursework)
+
+Running record of what I ran, why, and what happened, including what did not work.
+Every result in the paper traces back to an entry here, a commit, and a file in `results/`.
+
+## Setup (fixed for all runs)
+
+- **Starting code:** kaolab-research/bci_raspy, commit `43a6355` (= Zenodo v1.0.0, 10.5281/zenodo.15164641). Verified identical to GitHub by per-file checksum (7 Dec). Imported unmodified as my commit `7d31e47`.
+- **Hardware:** Apple MacBook Air M1 (8 cores: 4 performance + 4 efficiency), 8 GB RAM, CPU only. Four training runs in parallel.
+- **Software:** Python 3.8.20 (uv venv), gym 0.21.0, stable-baselines3 1.6.2, sb3-contrib 1.6.2, torch 2.1.0, numpy 1.24.4, pandas 2.0.3, matplotlib 3.7.3, pygame 2.5.1, pyobjc 10.3.1. Full list: `requirements-lock.txt`.
+- **Training settings:** `configs/common.args` (Lee's README command, gamma 0.98901 from the paper, 1.2M steps, checkpoint every 50k) plus one file per condition in `configs/`. Launched with `SJtools/copilot/train.sh <condition> <seeds>`.
+- **Evaluation:** `SJtools/copilot/run_exams.sh` (noise grid x0.5 to x3, delay grid x1 to x2.5, 25 checkpoints per copilot), exam seed 1000, 400 trials per grid level, 200 per checkpoint.
+
+## Compute
+
+| Condition | Config | Seeds | Wall time per batch of 4 (h) | Finished |
+| --- | --- | --- | --- | --- |
+| Baseline | `normal.args` | 1-4 | 4.5 (Low Power Mode until about 20:30) | 4 Dec 00:10 |
+| Wide DR | `robust.args` | 1-4 | 3.6 | 4 Dec 03:58 |
+| Narrow DR | `narrow.args` | 1-4 | 4.9 (laptop in use during the day) | 4 Dec 19:11 |
+| Baseline | `normal.args` | 5-8 | 3.5 | 5 Dec 03:19 |
+| Narrow DR | `narrow.args` | 5-8 | 3.4 | 5 Dec 12:36 |
+| Wide DR | `robust.args` | 5-8 | 3.7 | 5 Dec 16:28 |
+| Hard fixed | `hard.args` | 1-4 | 4.0 (second attempt, see 7 Dec) | 7 Dec 14:09 |
+| Hard fixed | `hard.args` | 5-8 | 4.1 | 7 Dec 18:21 |
+| Hard DR | `harddr.args` | 1-4 | 3.8 | 7 Dec 22:22 |
+| Hard DR | `harddr.args` | 5-8 | 3.6 | 8 Dec 04:06 |
+| Easy fixed | `easy.args` | 1-4 | 7.5 (laptop in use during the day) | 8 Dec 21:53 |
+| Easy fixed | `easy.args` | 5-8 | 3.1 | 9 Dec 01:50 |
+
+Exams for the first 24 copilots: about 4 to 5 h on 6 Dec (three waves of 8 to 9 parallel jobs, while training ran alongside). Follow-up exams, 8 copilots at a time with nothing else running: Hard fixed about 1.2 h and Hard DR about 1.5 h (8 Dec), Easy about 0.8 h (9 Dec).
+
+## Log
+
+**24 Nov.** Imported Lee et al.'s code unmodified (`7d31e47`). Set up Python 3.8 with uv: the code needs gym 0.21, which needs old pip/setuptools/wheel and `--no-build-isolation`; pyobjc pinned to 10.3.1 (11.x needs Python 3.9+). Ran Lee's training command to confirm it works.
+
+**27 Nov.** Added `-seed` (`1777aed`). **Problem:** with a fixed seed, Lee's random run-folder names repeat and the second run crashes (`FileExistsError`). **Fix:** always name runs with `-fileName`. Checked my edit changes nothing: seed 7 gives identical numbers before and after (mean_reward -0.398, ep_rew_mean -1.62).
+
+**30 Nov.** Added noise and delay dials (`7db0c06`) and per-trial randomisation `-noise_range` / `-delay_range` (`b98d194`). Verified dials at 1 and ranges off reproduce Lee's behaviour exactly; randomised runs are reproducible with the same seed. **Problem:** zsh does not split `$F` into separate arguments, so all runs exited with error 1. **Fix:** `${=F}` (later replaced by config files).
+
+**3 Dec.** Added `evaluate.py` (`5ad4741`): fixed surrogate user, copilot on/off. Copilot off = copilot pull set to zero only, because Lee's built-in no-copilot switch also changes the decoder (would confound the comparison). Added `-gamma` (paper 0.98901; code default was 0.99) and `-checkpoint_freq` (`19bca8b`, `348fc1c`). Added goal-inference accuracy (`78ab0ac`). **Found:** back-to-centre trials are near-free (cursor resets to the centre every trial), so I score outward trials only. Launched Baseline seeds 1-4 at 19:33 (Low Power Mode on until about 20:30: slower, results unaffected).
+
+**4 Dec.** Sanity exam on Baseline s1: 79% outward success. Launched Wide DR (0.5 to 2.5) seeds 1-4 at 00:17. Learning curves: Baseline plateaus by about 400k steps like Lee's Extended Data Fig. 5, at higher success (about 77-80% vs about 65%). Noise grid: the user alone collapses between x1 and x1.5; Wide DR is worse than Baseline everywhere. **Decision:** randomise over a winnable range, 0.5 to 1.5 (Narrow DR); launched seeds 1-4 at 14:15, reported as a follow-up to the wide range. Wrote the analysis plan at 19:15, before any Narrow exam. **Problem:** my hit rate divided by all trial time, but Lee's Methods count only outward trials. **Fix:** `77af4a7`; old results kept in `results/old_hitrate/`. **Found:** Lee's training-time scoring uses a hard-coded 50 ms tick and its Fig. 5 starts at a 10 s trial time, implying 200-tick trials, whereas the released code runs 20 ms ticks (500-tick timeout): the likely reason my success is higher. **Problem:** I started the exam grid without first moving the old results, so new rows were appended to old files. **Fix:** stopped, moved files out, reran cleanly.
+
+**5 Dec.** Added charge share on the true target (`a9397b8`). **Found:** with temperature 1 the softmax caps any one target at 25.4% of the charge (chance 11.1%), which explains why "biggest charge on the true target" is a weak measure. **Problem:** while editing I accidentally deleted the timeout and wrong-target counters; restored before committing. Trained Baseline, Narrow and Wide seeds 5-8 (n = 8 per group).
+
+**6 Dec.** Added `run_exams.sh` (`5edf19b`). **Problem:** first run failed silently (zsh again: `E="python -m ..."` not split; fixed with an array `E=(...)`). Second run: I edited the wrong wave line, so it examined narrow and wide twice and baseline not at all, and two copies ran at once. **Fix:** stopped everything, moved partial files to `results/messy/` and `results/aborted/`, ran once cleanly. All files complete (grid 25 x 11 rows, delay 25 x 6, curves 24 x 26). Final figures, pre-registered H2 test (Narrow minus Baseline -0.18 targets/min, 95% CI [-0.49, 0.20]): not supported. Wrote the follow-up plan at 21:10 (2 x 2: Hard fixed x1.3, Hard DR 0.8 to 1.8) before training any follow-up copilot. Added `configs/` and `train.sh` (`4689a86`); verified the configs reproduce exactly the commands used for every run. Launched Hard fixed seeds 1-4 at 21:07 (an accidental second launch at 21:11 stopped itself with `FileExistsError`; training unaffected, but it overwrote the progress logs).
+
+**7 Dec.** **Problem:** the laptop shut down overnight (battery), stopping Hard fixed s1-s4 at about 950k of 1.2M steps. They cannot be continued (random state lost; every copilot must be trained identically). **Fix:** moved them to `runs/_incomplete/`, retrained from scratch at 10:04, finished 14:09. Prevention: charger checked, "prevent sleep on power adapter" on, caffeinate running. Added `stats.py` (`a619628`) and the trajectory figure (`8195bf0`). **Found:** the first trajectory version used seed 1 of every group, which happened to misrepresent the 8-seed results; now each group shows its median-ranked seed (Baseline s1, Narrow s5, Wide s7). Fixed straight-line artefacts from the cursor reset. Launched Hard fixed seeds 5-8 at 14:14 with `train.sh`.
+
+**7 Dec (later).** Two literature searches (Edison Scientific) to build Related Work; every paper still to be opened and checked before citing. **Found:** Lee et al.'s 2024 preprint Methods state that the closed-loop tasks ran at 20 Hz (50 ms ticks), which supports the tick-length explanation from 4 Dec. **Found (statistics):** a DR copilot draws an extra random number at every reset, so its random stream separates from Baseline's straight away: "seed 3" in two conditions is a shared label, not a true pair (Patterson et al. 2024). **Decision:** keep the pre-registered paired test and add an exact unpaired permutation test (all 12,870 splits of 8 + 8), reporting both. Launched Hard DR seeds 1-4 at about 18:35.
+
+**8 Dec.** Hard DR seeds 5-8 finished 04:06; all 40 copilots of the 2 x 2 trained. Changed `run_exams.sh` to take group names, so it can run one group without repeating the others (and one command reruns everything). Exams for Hard and Hard DR finished 14:03; every file complete. Added the unpaired test to `stats.py`. **Results (follow-up, Holm across Q1-Q2 at this point):** Q1 Hard fixed minus Baseline on high-noise advantage = -0.93 (95% CI [-1.20, -0.64], unpaired p < 0.001, d = -2.9): training on a noisier user hurts, even at the noise level it was trained on. Q2 Hard DR minus Hard fixed = +0.12 (CI [-0.19, 0.43], p = 0.47): variety on top of difficulty does not help. Old results (Narrow, Wide) unchanged by the new code. Plots now take group names; follow-up figures made. **Found:** both Hard copilots plateau by about 0.4 to 0.6M steps at a lower level than Baseline, so their deficit is not a training-budget effect (unlike Wide DR, still rising at 1.2M). **Pre-registration (14:23, before training):** follow-up Q3, Easy fixed x0.75 vs Baseline on high-noise advantage, unpaired test primary, Holm across Q1-Q3. My prediction: Easy better, because a cleaner user gives a clearer learning signal. Added `configs/easy.args`; launched Easy seeds 1-4 at about 14:25. **Problem:** two commits I thought I had made were not made, and an amend went in before the file was saved (`tests = tests = [`). **Fix:** saved, amended, checked (`d7b044c`).
+
+**9 Dec.** Easy seeds 5-8 finished 01:50; all 48 copilots trained. Easy exams finished 07:18; every file complete. **Result Q3: prediction not supported.** Easy minus Baseline = -0.21 (CI [-0.53, 0.11], unpaired p = 0.25, Holm p = 0.50), and 96% of Baseline's advantage at x1. Mean high-noise advantage by training noise: Easy x0.75 1.44, Baseline x1.0 1.65, Narrow (mean x1.0) 1.47, Hard DR (mean x1.3) 0.85, Hard fixed x1.3 0.72, Wide (mean x1.5) 0.70: flat up to x1, then roughly halved by x1.3. **Found:** Easy learns fastest at the start (about 22% success at 50k steps vs about 2% for Baseline) but finishes level with Baseline. Added `plot_summary.py` (advantage vs mean training noise), descriptive only, no extra tests (`3e13f99`). **Decision:** no Narrow vs Easy test: not planned, and the two are nearly identical. **Problem:** the summary script was first saved in `figures/`, then in the repository root, so the old version kept running. **Fix:** moved it to `SJtools/copilot/`. Committed the final results, figures and `requirements-lock.txt` (`c96943b`). **Problem:** the `.gitignore` lines for the old result folders were not saved, then two lines got glued together (the file had no final line break), and one old file is literally named `test.csv]`. **Fix:** rewrote the lines with `printf`, checked with `git status` before committing; old folders stay on the laptop only. Checked Lee et al.'s published paper: Extended Data Fig. 5 shows 8 copilots trained with identical settings (mean +- SEM), the same n as mine, but no robustness tests and no statistics between conditions. Replaced the README with one for this project; Lee et al.'s kept as `README_original.md` (`997e961`).
+
+## Still to do
+
+- GitHub repository (public) and a `submission` tag; clean-copy test following the README.
+- Move these notes into the repository as `LABNOTES.md` (last step before tagging).
+- Verify every reference; write the paper; AI acknowledgement; supplementary zip.
+
+---
+
+# Extensions A–C (from 12 Dec)
+
+**Where.** This work runs in a separate copy of the repository, `bci_raspy_ext/` (APFS clone of `bci_raspy/` at commit `de099c1`, made 12 Dec 18:46), on branch `extensions`. The original `bci_raspy/` folder and the lab notes one folder up are not touched. These notes are a copy of `../LABNOTES.md` as of 12 Dec, kept here so the pre-registration and every later entry are committed with timestamps.
+
+## Pre-registration, 12 Dec 2026 18:48, before any extension run
+
+**Authorship of the predictions.** I asked Claude Code (an AI coding assistant) to write the three predictions for me. They are its predictions, written after it read the code and the existing results (`results/`, `LABNOTES.md`) but before any extension code was written or run. They are recorded here unchanged, and the outcome will be scored against them as written.
+
+**Code facts the design relies on (checked by reading the code, 12 Dec).**
+- The copilot sees 4 numbers per tick: cursor position (2) and the decoder's velocity (2). `-obs targetEnd` in `common.args` turns on nothing (it is not one of the names `TaskCopilot.py` looks for), so the observation contains no hold time, no target positions and no target identity. Training logs confirm "Observation Space: 4".
+- `center_out_back` sets `ignoreWrongTarget = True`: a cursor on a non-prompted target is treated as on no target, so wrong-target hits cannot happen in this task. All 735 existing grid and delay rows have `out_n_wrong = 0` and `all_n_wrong = 0`.
+- The copilot's 9 charges (8 radial targets + centre) are computed in `ActionCTarget.calc_copilot_charge_vel` (`modules/SJutil/TaskCopilotActionType/CTarget.py`): softmax of the rescaled actions, then a pull towards each target weighted by its charge. The decoder velocity is added separately and does not depend on the charges.
+- All copilots were trained with hold time 2.0 s (`common.args`); `evaluate.py` hard-codes 2.0 s.
+
+**Common to all three.** Same evaluation as the paper: final model, deterministic actions, eval seed 1000, 400 trials per level (outward trials only scored), fixed surrogate user, no-copilot control = copilot pull set to zero. Advantage = copilot outward hit rate minus no-copilot outward hit rate (targets/min) at the same setting. One value per copilot, 8 copilots per group. Between-group tests: mean difference, bootstrap 95% CI (10,000 resamples), exact unpaired permutation test (all 12,870 splits; primary, as for Q1–Q3) and paired sign-flip test (secondary), with Cohen's d. Within-copilot comparisons (the same copilot under two test settings) are true pairs, so the exact paired sign-flip test is primary there. Holm correction across the five extension tests marked **[Holm]** below, separately from H2 and Q1–Q3. Everything in `SJtools/copilot/stats_ext.py` → `results/stats_ext.csv`. Two-sided tests, alpha 0.05.
+
+### Extension A. Hold time 0.5 s (testing only)
+
+- **Question.** Does the copilot's benefit, and the Hard-fixed penalty (Q1), depend on the 2 s hold time it was trained and tested with?
+- **Prediction (Claude Code).** With a 0.5 s hold, every group's high-noise advantage stays positive, but the Baseline's high-noise advantage is smaller than at 2.0 s, because much of the copilot's benefit at 2 s comes from keeping a noisy cursor inside the target for the whole hold, which matters less when the hold is short. Hard fixed − Baseline stays negative (95% CI below zero).
+- **Design.** New option `-holdtime` in `evaluate.py` (default 2.0, so every existing command is unchanged); sets both hold and dwell thresholds, as `holdtime=` does now. All 48 copilots and the no-copilot control at noise ×1, ×1.2, ×1.5 (delay ×1), hold 0.5 s. Output `results/hold05_<run>.csv`, `results/hold05_off.csv`. No retraining: copilots trained at 2.0 s are tested at 0.5 s.
+- **Metric.** High-noise advantage at hold 0.5 = mean advantage over ×1.2 and ×1.5. For the hold comparison, the hold 2.0 value is the mean over the same two levels from the existing `grid_*.csv` files.
+- **Tests.** A1 **[Holm]**: Hard fixed − Baseline at hold 0.5 (unpaired primary, paired secondary, as stats.py). A2 **[Holm]**: Baseline, hold 0.5 − hold 2.0 (same copilots: paired sign-flip, bootstrap CI). Descriptive: the same hold difference with bootstrap CI for every group, and the advantage at ×1.
+
+### Extension B. Feedforward PPO (no LSTM), 16 copilots
+
+- **Question.** Does the copilot need memory, and does the Hard-fixed penalty depend on it?
+- **Prediction (Claude Code).** The feedforward copilot trained at ×1 (ff_normal) has a smaller high-noise advantage than the LSTM Baseline, because with only the current cursor position and decoder velocity it cannot average the user's noisy, slowly changing aim over time to infer the goal. Training on the noisier user still hurts without memory (ff_hard − ff_normal negative), by about as much as with memory, so the difference of differences has a 95% CI that includes zero.
+- **Design.** `configs/ff_normal.args` (noise ×1) and `configs/ff_hard.args` (noise ×1.3) with `-model=PPO`; everything else from `common.args` (the model line is overridden). Same policy head as the LSTM (MLP 64-64 for actor and critic, which is SB3's default after the LSTM), same 4 observations, seeds 1–8, 1.2M steps, checkpoint every 50k. Trained with `train.sh`, 4 at a time. Tested with `run_exams.sh` (noise grid, delay grid, learning curves) exactly like the other groups; `evaluate.py` loads PPO or RecurrentPPO according to the saved model. Any code change train.py needs for PPO to get the same seed and gamma as RecurrentPPO is reported before training.
+- **Metric.** High-noise advantage (mean over ×1.2–×1.5), as in the paper.
+- **Tests.** B1 **[Holm]**: ff_hard − ff_normal. B2 **[Holm]**: ff_normal − normal (does memory matter). B3: (ff_hard − ff_normal) − (hard − normal), group means, bootstrap 95% CI (each of the four groups resampled independently, 10,000 times); not in the Holm family.
+
+### Extension C. Missing targets (testing only)
+
+- **Question.** Does the copilot still help when some of the targets it was trained with are absent, and does the Hard − Baseline difference hold?
+- **Prediction (Claude Code).** Removing 2 of the 7 distractor targets slightly increases every group's advantage (k=2 − k=0 ≥ 0), because charge the copilot puts on removed targets is redistributed partly to the true target; the change is small (95% CIs may include zero at ×1). Hard fixed − Baseline stays negative at k=2 (95% CI below zero).
+- **Design.** New option `-n_missing k` in `evaluate.py` (default 0). On each outward trial, k of the 7 radial targets that are not prompted are removed. They are chosen uniformly at random without replacement, by a separate generator seeded from (eval seed, outward-trial number), so the choice does not use the global random stream: the user, the targets and everything else are identical to k=0 except for the copilot's pull. Removed targets get zero charge, the remaining charges (other radial targets, the true target and the centre) are rescaled to sum to 1. Back-to-centre trials have nothing removed. Removed targets cannot be wrong-target hits (no wrong hits exist in this task, see above); the decoder is unchanged; the copilot is not told which targets are missing (its observation has no target information). At k=0 the code path returns the original charges unchanged. The no-copilot control runs with the same option and the same removed targets; since it has no copilot pull, it should be identical to k=0 (checked, not assumed). All 48 copilots and the control at k = 0, 2, 4, noise ×1 and ×1.5 (delay ×1, hold 2.0). Output `results/missing_<run>.csv`, `results/missing_off.csv`. Charge share on the true target is computed from the charges actually applied.
+- **Metric.** Advantage at ×1.5 (primary, the only high-noise level tested) and at ×1.
+- **Tests.** Per group and noise level: advantage k=2 − k=0 (same copilots: mean, bootstrap 95% CI, paired sign-flip p), descriptive, not corrected. C1 **[Holm]**: Hard fixed − Baseline at k=2, ×1.5 (unpaired primary, paired secondary). k=4: descriptive only.
+
+**What would make me stop and check before continuing:** any default-settings check that does not reproduce the existing row exactly; a no-copilot control that changes with k; any wrong-target hit; a feedforward run that fails to learn (success near 0 at 1.2M steps).
