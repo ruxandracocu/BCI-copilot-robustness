@@ -32,6 +32,7 @@ p.add_argument('-delay_scale', type=float, default=1.0)
 p.add_argument('-n_trials', type=int, default=200)
 p.add_argument('-eval_seed', type=int, default=1000)
 p.add_argument('-holdtime', type=float, default=2.0, help='MODIFIED: hold (and dwell) time in s; 2.0 = training setting')  # MODIFIED
+p.add_argument('-n_missing', type=int, default=None, help='MODIFIED: remove k of the 7 non-prompted radial targets on each outward trial (adds an n_missing column)')  # MODIFIED
 p.add_argument('-out', default='results/eval.csv')
 args = p.parse_args()
 
@@ -39,6 +40,41 @@ args = p.parse_args()
 random.seed(args.eval_seed); np.random.seed(args.eval_seed); torch.manual_seed(args.eval_seed)
 envmod.NOISE_SCALE, envmod.DELAY_SCALE = args.noise_scale, args.delay_scale
 envmod.NOISE_RANGE = envmod.DELAY_RANGE = None
+
+# ---------- 3a. MODIFIED: missing targets (Extension C) ----------
+# On each outward trial, k of the 7 radial targets that are not prompted are removed: they get zero
+# charge and the remaining charges are rescaled to sum to 1. The removed set comes from its own
+# generator seeded with (eval seed, outward-trial number), so the global random stream (user,
+# targets) is untouched. The decoder is not changed. Wrong-target hits cannot happen in this task
+# (center_out_back sets ignoreWrongTarget), so removed targets can never count as wrong hits.
+# With k = 0 (or the option absent) nothing below is installed and the code path is the original.
+MISS = dict(key=None, n_out=0, mask=None)   # current trial key, outward-trial counter, charge mask
+if args.n_missing:
+    _orig_charge_vel = ActionCTarget.calc_copilot_charge_vel
+    def _charge_vel_missing(self, copilot_output, cursorPos, cursorVel):
+        g = env.taskGame
+        tgt = g.targetsPos.get(g.target) if g.target is not None else None
+        key = (g.trialCount, g.target)
+        if key != MISS['key']:                                   # a new trial has started
+            MISS['key'] = key; MISS['mask'] = None
+            if isinstance(tgt, np.ndarray) and np.linalg.norm(tgt) > 1e-6:   # outward trial
+                MISS['n_out'] += 1
+                radial = [i for i, q in enumerate(self.targetsPos)
+                          if np.linalg.norm(q) > 1e-6 and np.linalg.norm(q - tgt) > 1e-6]  # the 7 distractors
+                r = np.random.default_rng([args.eval_seed, MISS['n_out']])
+                mask = np.ones(len(self.targetsPos)); mask[r.choice(radial, args.n_missing, replace=False)] = 0
+                MISS['mask'] = mask
+        if MISS['mask'] is None: return _orig_charge_vel(self, copilot_output, cursorPos, cursorVel)
+        # same steps as ActionCTarget.calc_copilot_charge_vel, plus the mask
+        charges = np.clip(copilot_output, 0, 1) if self.useClip else (copilot_output + 1) / 2
+        if self.useSoftmax:
+            charges = charges / self.temperature
+            charges = self.softmax(torch.tensor(charges).float(), dim=0).numpy()
+        charges = charges * MISS['mask']; charges = charges / charges.sum()
+        d = np.linalg.norm(self.targetsPos - cursorPos, axis=1)
+        mag = self.K * charges / (d**self.power + self.eps)
+        return (mag @ (self.targetsPos - cursorPos)) * cursorVel
+    ActionCTarget.calc_copilot_charge_vel = _charge_vel_missing
 
 # ---------- 3. copilot off = zero copilot pull, everything else identical ----------
 if args.copilot == 'off':
@@ -68,6 +104,7 @@ while len(outcomes) < args.n_trials:
         true_idx = int(np.argmin([np.linalg.norm(q - tgt) for q in tp]))
         tick_n += 1; tick_ok += int(np.argmax(action) == true_idx)
         c = np.exp((np.clip(np.ravel(action), -1, 1) + 1) / 2 / TEMPERATURE)  # Lee's charge formula
+        if MISS['mask'] is not None: c = c * MISS['mask']  # MODIFIED: share of the charges actually applied
         tick_share += float(c[true_idx] / c.sum())
     if len(env.trialResults) > n_before:           # a trial with a real target just ended
         r = env.trialResults[-1]
@@ -99,6 +136,7 @@ def metrics(sel):
 out_m = metrics(outward); all_m = metrics([True] * len(outcomes))
 row = dict(label=args.label, train_seed=args.train_seed, copilot=args.copilot,
            noise_scale=args.noise_scale, delay_scale=args.delay_scale, eval_seed=args.eval_seed)
+if args.n_missing is not None: row['n_missing'] = args.n_missing  # MODIFIED: only when the option is used
 row.update({f'out_{k}': v for k, v in out_m.items()})
 row.update({f'all_{k}': v for k, v in all_m.items()})
 row.update(model_path=args.model_path, wall_s=round(time.time() - t0, 1))
