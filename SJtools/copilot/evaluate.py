@@ -31,6 +31,7 @@ p.add_argument('-noise_scale', type=float, default=1.0)
 p.add_argument('-delay_scale', type=float, default=1.0)
 p.add_argument('-n_trials', type=int, default=200)
 p.add_argument('-eval_seed', type=int, default=1000)
+p.add_argument('-holdtime', type=float, default=2.0, help='MODIFIED: hold (and dwell) time in s; 2.0 = training setting')  # MODIFIED
 p.add_argument('-out', default='results/eval.csv')
 args = p.parse_args()
 
@@ -45,9 +46,9 @@ if args.copilot == 'off':
 
 # ---------- 4. same environment settings as training ----------
 env = SJ4DirectionsEnv(isEval=True, softmax_type='normal_target', reward_type='baseLinDist.yaml',
-                       CSvalue=0.7, stillCS=0.0, holdtime=2.0, extra_targets_yaml='dir-8.yaml',
+                       CSvalue=0.7, stillCS=0.0, holdtime=args.holdtime, extra_targets_yaml='dir-8.yaml',
                        obs=['targetEnd'], action=['chargeTargets'], action_param=['temperature', '1'],
-                       center_out_back=True, velReplaceSoftmax=True, hideMass=True)
+                       center_out_back=True, velReplaceSoftmax=True, hideMass=True)  # MODIFIED: holdtime from -holdtime
 model = RecurrentPPO.load(args.model_path, device='cpu')
 
 # ---------- 5. run trials ----------
