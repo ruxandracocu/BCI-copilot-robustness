@@ -13,6 +13,8 @@ import argparse, csv, os, random, time
 import numpy as np
 import torch
 from sb3_contrib import RecurrentPPO
+from stable_baselines3 import PPO  # MODIFIED: feedforward copilots (Extension B)
+from stable_baselines3.common.save_util import load_from_zip_file  # MODIFIED
 
 import SJtools.copilot.env as envmod
 from SJtools.copilot.env import SJ4DirectionsEnv
@@ -85,7 +87,10 @@ env = SJ4DirectionsEnv(isEval=True, softmax_type='normal_target', reward_type='b
                        CSvalue=0.7, stillCS=0.0, holdtime=args.holdtime, extra_targets_yaml='dir-8.yaml',
                        obs=['targetEnd'], action=['chargeTargets'], action_param=['temperature', '1'],
                        center_out_back=True, velReplaceSoftmax=True, hideMass=True)  # MODIFIED: holdtime from -holdtime
-model = RecurrentPPO.load(args.model_path, device='cpu')
+# MODIFIED: load with the class the copilot was saved with (RecurrentPPO for every LSTM copilot, PPO for Extension B).
+# For PPO, predict() ignores the state and returns None, so the trial loop below is unchanged.
+_policy = load_from_zip_file(args.model_path, device='cpu')[0]['policy_class'].__name__
+model = (RecurrentPPO if 'Lstm' in _policy or 'Recurrent' in _policy else PPO).load(args.model_path, device='cpu')
 
 # ---------- 5. run trials ----------
 outcomes, durations, outward = [], [], []  # hit/timeout/wrong; seconds; True if target is not the centre
