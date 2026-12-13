@@ -35,6 +35,7 @@ p.add_argument('-n_trials', type=int, default=200)
 p.add_argument('-eval_seed', type=int, default=1000)
 p.add_argument('-holdtime', type=float, default=2.0, help='MODIFIED: hold (and dwell) time in s; 2.0 = training setting')  # MODIFIED
 p.add_argument('-n_missing', type=int, default=None, help='MODIFIED: remove k of the 7 non-prompted radial targets on each outward trial (adds an n_missing column)')  # MODIFIED
+p.add_argument('-lstm_reset', action='store_true', help='MODIFIED: reset the LSTM state before every tick (memory-wipe test; adds an lstm_reset column)')  # MODIFIED
 p.add_argument('-out', default='results/eval.csv')
 args = p.parse_args()
 
@@ -99,6 +100,7 @@ cshare = []; tick_share = 0.0              # MODIFIED: charge share on the true 
 obs = env.reset(); lstm_state = None; episode_start = np.ones((1,), dtype=bool); steps = 0
 t0 = time.time()
 while len(outcomes) < args.n_trials:
+    if args.lstm_reset: episode_start = np.ones((1,), dtype=bool)  # MODIFIED: zero the LSTM state every tick
     action, lstm_state = model.predict(obs, state=lstm_state, episode_start=episode_start, deterministic=True)
     n_before = len(env.trialResults)
     obs, reward, done, info = env.step(action)
@@ -142,6 +144,7 @@ out_m = metrics(outward); all_m = metrics([True] * len(outcomes))
 row = dict(label=args.label, train_seed=args.train_seed, copilot=args.copilot,
            noise_scale=args.noise_scale, delay_scale=args.delay_scale, eval_seed=args.eval_seed)
 if args.n_missing is not None: row['n_missing'] = args.n_missing  # MODIFIED: only when the option is used
+if args.lstm_reset: row['lstm_reset'] = True  # MODIFIED: only when the option is used
 row.update({f'out_{k}': v for k, v in out_m.items()})
 row.update({f'all_{k}': v for k, v in all_m.items()})
 row.update(model_path=args.model_path, wall_s=round(time.time() - t0, 1))
