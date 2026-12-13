@@ -116,12 +116,33 @@ if miss is not None and os.path.exists('results/missing_off.csv'):
     print('Extension C, mean advantage by group (rows), noise and k (columns):\n', desc_c.round(3).to_string(), '\n')
     print('Wrong-target hits in missing files:', int(miss.out_n_wrong.sum()), '\n')
 
+# ---------- Extension D: memory wipe (pre-registered 13 Dec 20:12) ----------
+wipe = load('results/wipe_*_s*.csv')
+if wipe is not None:
+    wipe['adv'] = wipe[M] - wipe['noise_scale'].map(grid_off)
+    w_hi, w_x1 = per_copilot(wipe, HIGH), per_copilot(wipe, [1.0])
+    i_x1 = per_copilot(grid, [1.0])
+    wg = set(w_hi.index.get_level_values(0))
+    if 'normal' in wg: within('D1', 'Holm D', 'normal: wiped - intact', w_hi.loc['normal'], hi.loc['normal'], 500)
+    if 'hard' in wg: within('D2', 'Holm D', 'hard: wiped - intact', w_hi.loc['hard'], hi.loc['hard'], 510)
+    for i, g in enumerate(GROUPS):
+        if g in wg:
+            within('D-desc', 'descriptive', f'{g}: wiped - intact (high-noise adv)', w_hi.loc[g], hi.loc[g], 520 + i)
+            within('D-desc', 'descriptive', f'{g}: wiped - intact (x1 adv)', w_x1.loc[g], i_x1.loc[g], 530 + i)
+    if 'normal' in wg and 'ff_normal' in labels:
+        between('D-desc', 'descriptive', 'normal wiped', 'ff_normal', w_hi.loc['normal'], hi.loc['ff_normal'], 540)
+    desc_d = pd.DataFrame({'intact_high': hi.groupby(level=0).mean(), 'wiped_high': w_hi.groupby(level=0).mean(),
+                           'intact_x1': i_x1.groupby(level=0).mean(), 'wiped_x1': w_x1.groupby(level=0).mean()}).dropna()
+    print('Extension D, group mean advantage (targets/min):\n', desc_d.round(3).to_string(), '\n')
+    print('Wrong-target hits in wipe files:', int(wipe.out_n_wrong.sum()), '| outward trials per row:', sorted(wipe.out_n.unique()), '\n')
+
 # ---------- Holm across the five extension tests ----------
 res = pd.DataFrame(rows)
 res['p_holm'] = np.nan
-fam = res.role == 'Holm'
-if fam.any():
-    res.loc[fam, 'p_holm'] = holm(res.loc[fam, 'p_primary'].values)
-    res.loc[fam, 'holm_family_size_so_far'] = int(fam.sum())   # 5 once A, B and C are all present
+for family in ['Holm', 'Holm D']:   # MODIFIED 13 Dec: extension D is its own family (D1-D2)
+    fam = res.role == family
+    if fam.any():
+        res.loc[fam, 'p_holm'] = holm(res.loc[fam, 'p_primary'].values)
+        res.loc[fam, 'holm_family_size_so_far'] = int(fam.sum())   # 5 for A-C, 2 for D
 print(res.round(4).to_string(index=False))
 res.round(4).to_csv('results/stats_ext.csv', index=False)

@@ -1,5 +1,5 @@
 # MODIFIED: new file. Figures for the pre-registered extensions A-C (LABNOTES.md, 12 Dec 18:48).
-# Writes new files only: figures/ext_A_holdtime, ext_B_feedforward, ext_C_missing (.png and .pdf).
+# Writes new files only: figures/ext_A_holdtime, ext_B_feedforward, ext_C_missing, ext_D_memorywipe (.png and .pdf).
 # Usage: python -m SJtools.copilot.plot_ext
 import glob, re
 import numpy as np
@@ -88,3 +88,28 @@ for ax, n in zip(axes, [1.0, 1.5]):
     ax.set(title=f'Noise x{n:g}', xlabel='Targets removed (k of 7 distractors)', ylabel='Advantage (targets/min)', xticks=[0, 2, 4])
 axes[0].legend()
 save(fig, 'ext_C_missing')
+
+# ---------- D: memory wipe (added 13 Dec) ----------
+wipe = load('results/wipe_*_s*.csv')
+wipe['adv'] = wipe[M] - wipe.noise_scale.map(grid_off)
+fig, axes = plt.subplots(1, 2, figsize=(7.16, 2.4), gridspec_kw={'width_ratios': [1.3, 2]})
+for g in ['normal', 'hard']:
+    for df, ls, tag in [(grid, '-', 'intact'), (wipe, ':', 'memory wiped')]:
+        s = df[(df.label == g) & df.noise_scale.between(1.0, 1.5)].groupby('noise_scale')['adv']
+        axes[0].errorbar(s.mean().index, s.mean(), yerr=s.sem(), ls=ls, marker='o', ms=2.5, capsize=2, lw=1,
+                         color=COLORS[g], label=f'{NAMES[g]}, {tag}')
+for g in ['ff_normal', 'ff_hard']:
+    s = grid[(grid.label == g) & grid.noise_scale.between(1.0, 1.5)].groupby('noise_scale')['adv']
+    axes[0].plot(s.mean().index, s.mean(), '--', lw=1, color=COLORS[g], label=NAMES[g])
+axes[0].axhline(0, color='grey', ls=':', lw=0.8)
+axes[0].set(title='Advantage vs noise (mean +- SEM, n=8)', xlabel='Noise scale', ylabel='Advantage (targets/min)')
+axes[0].legend(fontsize=5)
+hiw = lambda df: df[df.noise_scale.between(1.2, 1.5)].groupby(['label', 'train_seed'])['adv'].mean()
+hi_i, hi_w = hiw(grid), hiw(wipe)
+for i, g in enumerate(GROUPS):
+    dots(axes[1], i - 0.2, hi_i.loc[g].values, COLORS[g])
+    dots(axes[1], i + 0.2, hi_w.loc[g].values, COLORS[g])
+axes[1].axhline(0, color='grey', ls=':', lw=0.8)
+axes[1].set_xticks(range(len(GROUPS))); axes[1].set_xticklabels([NAMES[g] for g in GROUPS])
+axes[1].set(title='High-noise adv. (x1.2-1.5): left intact, right wiped', ylabel='Advantage (targets/min)')
+save(fig, 'ext_D_memorywipe')
