@@ -1,0 +1,2 @@
+# Extension B: feedforward copilot (plain PPO, MlpPolicy 64-64, no LSTM), Lee et al.'s user at noise x1
+-model=PPO

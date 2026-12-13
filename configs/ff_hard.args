@@ -1,0 +1,3 @@
+# Extension B: feedforward copilot (plain PPO, MlpPolicy 64-64, no LSTM), noise fixed at x1.3 (as hard.args)
+-model=PPO
+-noise_scale 1.3
