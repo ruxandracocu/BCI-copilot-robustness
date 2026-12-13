@@ -1,12 +1,15 @@
 test,role,comparison,primary,n,mean_diff,ci_low,ci_high,cohens_dz,p_paired,ci_low_unp,ci_high_unp,cohens_d,p_unpaired,p_primary,p_holm,holm_family_size_so_far
-A1,Holm,hard - normal,unpaired,8,-1.996,-2.5623,-1.4282,-2.2758,0.0078,-2.6227,-1.2941,-2.7902,0.0005,0.0005,0.0014,3.0
-A2,Holm,normal: hold 0.5 - hold 2.0,paired,8,-1.3777,-1.7731,-1.0339,-2.3727,0.0078,,,,,0.0078,0.0156,3.0
+A1,Holm,hard - normal,unpaired,8,-1.996,-2.5623,-1.4282,-2.2758,0.0078,-2.6227,-1.2941,-2.7902,0.0005,0.0005,0.0023,5.0
+A2,Holm,normal: hold 0.5 - hold 2.0,paired,8,-1.3777,-1.7731,-1.0339,-2.3727,0.0078,,,,,0.0078,0.0312,5.0
 A-desc,descriptive,normal: hold 0.5 - hold 2.0 (high-noise adv),paired,8,-1.3777,-1.7816,-1.0357,-2.3727,0.0078,,,,,0.0078,,
 A-desc,descriptive,narrow: hold 0.5 - hold 2.0 (high-noise adv),paired,8,-1.6913,-1.892,-1.4946,-5.4344,0.0078,,,,,0.0078,,
 A-desc,descriptive,robust: hold 0.5 - hold 2.0 (high-noise adv),paired,8,-2.4492,-2.6496,-2.2317,-7.6011,0.0078,,,,,0.0078,,
 A-desc,descriptive,hard: hold 0.5 - hold 2.0 (high-noise adv),paired,8,-2.435,-2.6163,-2.2515,-8.403,0.0078,,,,,0.0078,,
 A-desc,descriptive,harddr: hold 0.5 - hold 2.0 (high-noise adv),paired,8,-2.3132,-2.5108,-2.0745,-6.7626,0.0078,,,,,0.0078,,
 A-desc,descriptive,easy: hold 0.5 - hold 2.0 (high-noise adv),paired,8,-1.6328,-1.9981,-1.2655,-2.8706,0.0078,,,,,0.0078,,
+B1,Holm,ff_hard - ff_normal,unpaired,8,-0.4495,-0.8018,-0.161,-0.9016,0.0156,-0.8096,-0.1309,-1.2172,0.0219,0.0219,0.0657,5.0
+B2,Holm,ff_normal - normal,unpaired,8,-0.1773,-0.5306,0.2015,-0.3102,0.3906,-0.5041,0.1867,-0.4702,0.3629,0.3629,0.3629,5.0
+B3,CI only,(ff_hard - ff_normal) - (hard - normal),bootstrap,8,0.4755,0.0198,0.9004,,,,,,,,,
 C-desc,descriptive,"normal, x1.0: k=2 - k=0",paired,8,-0.6222,-0.8794,-0.3675,-1.603,0.0078,,,,,0.0078,,
 C-desc,descriptive,"normal, x1.0: k=4 - k=0",paired,8,-2.1223,-2.6516,-1.5535,-2.485,0.0078,,,,,0.0078,,
 C-desc,descriptive,"narrow, x1.0: k=2 - k=0",paired,8,-0.9235,-1.5037,-0.4421,-1.1129,0.0078,,,,,0.0078,,
@@ -31,5 +34,5 @@ C-desc,descriptive,"harddr, x1.5: k=2 - k=0",paired,8,0.6182,0.4082,0.8405,1.810
 C-desc,descriptive,"harddr, x1.5: k=4 - k=0",paired,8,0.6646,0.4837,0.8566,2.3023,0.0078,,,,,0.0078,,
 C-desc,descriptive,"easy, x1.5: k=2 - k=0",paired,8,0.6844,0.5631,0.7922,3.8279,0.0078,,,,,0.0078,,
 C-desc,descriptive,"easy, x1.5: k=4 - k=0",paired,8,0.8072,0.7004,0.9032,5.1416,0.0078,,,,,0.0078,,
-C1,Holm,hard - normal,unpaired,8,-0.5187,-0.8049,-0.3338,-1.3525,0.0078,-0.9716,-0.055,-1.0591,0.0533,0.0533,0.0533,3.0
+C1,Holm,hard - normal,unpaired,8,-0.5187,-0.8049,-0.3338,-1.3525,0.0078,-0.9716,-0.055,-1.0591,0.0533,0.0533,0.1066,5.0
 C-desc,"descriptive (k=0, x1.5)",hard - normal,unpaired,8,-0.5974,-0.7342,-0.4704,-2.889,0.0078,-0.7822,-0.4046,-2.9295,0.0003,0.0003,,
