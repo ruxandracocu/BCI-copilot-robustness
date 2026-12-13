@@ -240,7 +240,7 @@ policy_kwargs = {'net_arch':net_arch}
 if args.model == "RecurrentPPO":
     model = RecurrentPPO(policy, env, n_steps=args.n_steps, learning_rate=learing_rate, batch_size=args.batch_size, seed=args.seed, gamma=args.gamma,verbose=1, tensorboard_log=myFiles.tensorboard_log, device=args.device)
 if args.model == "PPO":
-    model = PPO(policy, env, n_steps=args.n_steps, learning_rate=learing_rate, batch_size=args.batch_size, verbose=1, tensorboard_log=myFiles.tensorboard_log, policy_kwargs=policy_kwargs, device=args.device)
+    model = PPO(policy, env, n_steps=args.n_steps, learning_rate=learing_rate, batch_size=args.batch_size, seed=args.seed, gamma=args.gamma, verbose=1, tensorboard_log=myFiles.tensorboard_log, policy_kwargs=policy_kwargs, device=args.device)  # MODIFIED: seed and gamma as for RecurrentPPO (Extension B)
 
 """ save model yaml """
 yamlcontent = {
