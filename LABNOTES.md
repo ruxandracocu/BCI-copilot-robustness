@@ -27,6 +27,10 @@ Every result in the paper traces back to an entry here, a commit, and a file in 
 | Hard DR | `harddr.args` | 5-8 | 3.6 | 8 Dec 04:06 |
 | Easy fixed | `easy.args` | 1-4 | 7.5 (laptop in use during the day) | 8 Dec 21:53 |
 | Easy fixed | `easy.args` | 5-8 | 3.1 | 9 Dec 01:50 |
+| FF Baseline (ext. B) | `ff_normal.args` | 1-4 | 0.41 (24.5 min) | 13 Dec 11:12 |
+| FF Hard (ext. B) | `ff_hard.args` | 1-4 | 0.41 (24.6 min) | 13 Dec 11:37 |
+| FF Baseline (ext. B) | `ff_normal.args` | 5-8 | 0.59 (35.6 min) | 13 Dec 12:12 |
+| FF Hard (ext. B) | `ff_hard.args` | 5-8 | 0.48 (28.6 min) | 13 Dec 12:41 |
 
 Exams for the first 24 copilots: about 4 to 5 h on 6 Dec (three waves of 8 to 9 parallel jobs, while training ran alongside). Follow-up exams, 8 copilots at a time with nothing else running: Hard fixed about 1.2 h and Hard DR about 1.5 h (8 Dec), Easy about 0.8 h (9 Dec).
 
@@ -132,3 +136,5 @@ Exams for the first 24 copilots: about 4 to 5 h on 6 Dec (three waves of 8 to 9 
 - **10:47 launched** four batches of 4 with `train.sh` (ff_normal 1-4, ff_hard 1-4, ff_normal 5-8, ff_hard 5-8), each batch starting when the last finishes, under `caffeinate -i -s`, on AC power. Batch start and end times go to `logs/train_ff_batches.log`; per-run logs `logs/ff_*_s*.log`.
 
 **13 Dec 11:12. B batch 1 (ff_normal s1-s4) finished: 24.5 min wall time for 4 in parallel** (LSTM batches took 3.1 to 7.5 h; no LSTM forward/backward passes through time, so much cheaper). All four reached 1,196,032 logged steps with 24 checkpoints. Learned, not stuck: Lee's built-in end-of-training score (100 trials, outward and back, `normal_target`) is 96/100 for the last model of every seed (LSTM normal_s1: 97/100). This crude score cannot tell whether memory matters; the pre-registered exams will. Batch 2 (ff_hard s1-s4) started automatically at 11:12.
+
+**13 Dec 12:41. Extension B training finished: all 16 copilots trained.** Batch times from `logs/train_ff_batches.log`: ff_normal 1-4 10:47:55 to 11:12:27; ff_hard 1-4 11:12:27 to 11:37:00; ff_normal 5-8 11:37:00 to 12:12:33; ff_hard 5-8 12:12:33 to 12:41:06 (added to the compute table). All 16 reached 1,196,032 logged steps with 24 checkpoints each. Lee's end-of-training score (`normal_target`, 100 trials, at the training noise): ff_normal 96, 96, 96, 96, 96, 98, 91, 100; ff_hard 76, 81, 75, 71, 73, 77, 67, 75. The LSTM groups on the same score: normal 97, 97, 97, 94, 97, 89, 90, 89; hard 58, 75, 79, 65, 80, 74, 66, 74. The lower ff_hard score matches the LSTM hard runs (it is measured at x1.3), so nothing failed to learn. Next: `run_exams.sh ff_normal ff_hard` (the no-copilot control is only re-run with the `normal` group, so `grid_off.csv` and `delay_off.csv` are not touched).

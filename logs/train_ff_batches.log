@@ -1,0 +1,13 @@
+START ff_normal 1 2 3 4: 13 Dec 10:47:55
+started ff_normal, seeds 1 2 3 4: Sun Dec 13 10:47:55 GMT 2026
+END   ff_normal 1 2 3 4: 13 Dec 11:12:27
+START ff_hard 1 2 3 4: 13 Dec 11:12:27
+started ff_hard, seeds 1 2 3 4: Sun Dec 13 11:12:27 GMT 2026
+END   ff_hard 1 2 3 4: 13 Dec 11:37:00
+START ff_normal 5 6 7 8: 13 Dec 11:37:00
+started ff_normal, seeds 5 6 7 8: Sun Dec 13 11:37:00 GMT 2026
+END   ff_normal 5 6 7 8: 13 Dec 12:12:33
+START ff_hard 5 6 7 8: 13 Dec 12:12:33
+started ff_hard, seeds 5 6 7 8: Sun Dec 13 12:12:34 GMT 2026
+END   ff_hard 5 6 7 8: 13 Dec 12:41:06
+ALL DONE: 13 Dec 12:41:06
