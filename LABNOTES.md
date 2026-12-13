@@ -151,3 +151,24 @@ Exams for the first 24 copilots: about 4 to 5 h on 6 Dec (three waves of 8 to 9 
 **Result B: prediction mostly not supported (surprising).** Without memory the copilot is not measurably worse (B2 CI includes zero; at x1 the feedforward one is if anything better). Training on the noisier user still hurts the feedforward copilot (B1 negative, but not significant after Holm), and by about half as much as with the LSTM: the difference of differences excludes zero, against the prediction that it would include zero. Stopped here to report before anything further.
 
 **Figures.** Added `SJtools/copilot/plot_ext.py` (new file names only): `figures/ext_A_holdtime`, `ext_B_feedforward`, `ext_C_missing` (.png, .pdf). The existing plot scripts were not run on the ff groups because they would overwrite the `*_followup` figures.
+
+## Pre-registration, Extension D (memory-wipe test), 13 Dec 2026, before any code change or run
+
+**Why.** Extension B found no measurable benefit of memory (B2 ff_normal - normal = -0.177, CI [-0.504, 0.187]). Two explanations: (1) the trained LSTM copilots do not use their memory; (2) the task gives memory little to add. After discussing B, Ruxandra asked for this test and for a code reading of explanation 2. Predictions again written by Claude Code, before any run.
+
+**Code facts (read 13 Dec, `SJtools/copilot/env.py` `normalTargetSoftmax`, `modules/SJutil/TaskCopilot.py`).**
+- The surrogate's aim is a direction to the target plus an angle error drawn from N(0, (pi/3) x noise), held for 15-30 ticks, then redrawn (relative to the current cursor position), with a 10-15 tick linear blend between old and new aim. On top, a per-tick jitter N(0, 0.03 x noise) on each axis (speed about 0.5). So most of the noise is a slowly changing aim error, not tick-to-tick noise.
+- The copilot's velocity input is that velocity, rebuilt exactly from the surrogate's output (`softmax_to_vel`, no smoothing); no history is stacked (`-history` default [1, 0]).
+- Outward trials start at the centre, so the cursor position is roughly the running sum of all past user velocities (plus the copilot's own pull). The observation therefore already carries a time average of the aim, which a feedforward copilot can use. This supports explanation 2 but does not test it.
+
+**Design.** New option `-lstm_reset` in `evaluate.py` (off by default; when off, nothing changes). When on, the LSTM's hidden state is reset to zero before every tick (`episode_start = True` on every call to `predict`), so each action depends only on the current observation: the same trained network, with its memory removed. Actions are deterministic and use no random numbers, so the user, targets and trials are the same as in the existing grid (true pairs). All 48 LSTM copilots at noise x1, x1.2, x1.3, x1.4, x1.5 (delay x1, hold 2.0, eval seed 1000, 400 trials). Output `results/wipe_<run>.csv`, with an extra `lstm_reset` column. The no-copilot control is the existing `results/grid_off.csv` (it has no copilot, so the option cannot change it). Comparison values: existing `grid_<run>.csv` at the same levels.
+
+**Metric.** High-noise advantage (mean over x1.2-x1.5), as in B; advantage at x1 descriptive.
+
+**Prediction (Claude Code).** Wiping memory changes the Baseline's high-noise advantage little: D1 (Baseline, wiped - intact) has a 95% CI that includes zero. For Hard fixed, wiping does not hurt: D2 (Hard, wiped - intact) is at least zero (CI includes zero or lies above it), because B suggested memory, if anything, hurts the copilot trained on the noisier user.
+
+**Caveat set in advance.** A zero hidden state may be unlike any state the network met in training, so a drop after wiping could come from that mismatch, not from lost information. A drop therefore does not prove the memory carries useful information; no drop does show the trained copilot does not need it.
+
+**Tests.** D1 **[Holm D]**: Baseline wiped - intact; D2 **[Holm D]**: Hard fixed wiped - intact. Same copilots: exact paired sign-flip test (primary), bootstrap 95% CI. Holm across D1-D2 only (a new family, separate from A-C and Q1-Q3). Descriptive: wiped - intact for every group; wiped Baseline vs ff_normal (unpaired, no p-value reported as a test). Everything in `stats_ext.py` → `results/stats_ext.csv`; figure `figures/ext_D_memorywipe` by `plot_ext.py`.
+
+**Stop if:** with `-lstm_reset` off, the normal_s1 x1 row differs from the existing one; the wiped run uses different trials (checked by the outward trial count and the no-copilot file being untouched); any wrong hit.
