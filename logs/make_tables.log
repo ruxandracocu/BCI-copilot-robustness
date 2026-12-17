@@ -1,0 +1,15 @@
+tab_tests.tex: 13 rows; tab_descriptive.tex: 44 rows; results/table_tests.csv written
+test                                        comparison  primary  mean_diff  ci_low  ci_high  p_primary  p_holm
+  H2                              Narrow DR - Baseline   paired    -0.1802 -0.4892   0.1954     0.3672     NaN
+Sec.                                Wide DR - Baseline   paired    -0.9502 -1.2621  -0.6007     0.0078     NaN
+  Q1                             Hard fixed - Baseline unpaired    -0.9250 -1.2034  -0.6359     0.0003  0.0009
+  Q2                              Hard DR - Hard fixed unpaired     0.1240 -0.1854   0.4310     0.4706  0.5004
+  Q3                                   Easy - Baseline unpaired    -0.2095 -0.5298   0.1133     0.2502  0.5004
+  A1                             Hard fixed - Baseline unpaired    -1.9960 -2.6227  -1.2941     0.0005  0.0023
+  A2                     Baseline: hold 0.5 - hold 2.0   paired    -1.3777 -1.7731  -1.0339     0.0078  0.0312
+  B1                             FF Hard - FF Baseline unpaired    -0.4495 -0.8096  -0.1309     0.0219  0.0657
+  B2                            FF Baseline - Baseline unpaired    -0.1773 -0.5041   0.1867     0.3629  0.3629
+  B3 (FF Hard - FF Baseline) - (Hard fixed - Baseline)  CI only     0.4755  0.0198   0.9004        NaN     NaN
+  C1                             Hard fixed - Baseline unpaired    -0.5187 -0.9716  -0.0550     0.0533  0.1066
+  D1                          Baseline: wiped - intact   paired    -1.0244 -1.1848  -0.8507     0.0078  0.0156
+  D2                        Hard fixed: wiped - intact   paired    -1.0344 -1.4032  -0.7138     0.0078  0.0156
