@@ -121,7 +121,8 @@ axes[1].set(xlabel='User noise scale', ylabel='Advantage (targets/min)')
 axes[2].set(xlabel='User delay scale (noise x1)', ylabel='Advantage (targets/min)')
 for i, ax in enumerate(axes):
     letter(ax, i, -0.2)
-fig.legend(*axes[0].get_legend_handles_labels(), loc='upper center', bbox_to_anchor=(0.5, 0.02), ncol=7,
+# MODIFIED: legend in 2 rows (was ncol=7, which made the saved figure 8.0 in wide, wider than the IEEE page)
+fig.legend(*axes[0].get_legend_handles_labels(), loc='upper center', bbox_to_anchor=(0.5, 0.02), ncol=4,
            handlelength=1.8, columnspacing=1.0)
 fig.tight_layout()
 save(fig, 'paper_fig2_grids')
