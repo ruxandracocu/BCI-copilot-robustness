@@ -11,6 +11,8 @@ Lee et al. train a recurrent PPO copilot against one fixed simulated (surrogate)
 1. How does the copilot's benefit change when the user is noisier or slower than the one it was trained on?
 2. Does training on a different user, either a fixed noisier or cleaner one or a randomised range of users (domain randomisation), make it more robust?
 
+3. What does the copilot rely on: does it need its memory (LSTM)?
+
 All experiments use simulated users only.
 
 ### Hypotheses and tests
@@ -25,14 +27,22 @@ The main measure is the **high-noise advantage**: the copilot's outward hit rate
 | Q1 | Hard fixed − Baseline | No predicted direction | 6 Dec, before training any follow-up copilot |
 | Q2 | Hard DR − Hard fixed | No predicted direction | 6 Dec, before training any follow-up copilot |
 | Q3 | Easy fixed − Baseline | Easy fixed has the larger high-noise advantage | 8 Dec, before training Easy fixed |
+| A1, A2 | Hold time 0.5 s: Hard fixed − Baseline; Baseline at 0.5 s − 2.0 s | See `LABNOTES.md` | 12 Dec, before any A run |
+| B1, B2, B3 | Feedforward copilots: FF Hard − FF Baseline; FF Baseline − Baseline; difference of differences | See `LABNOTES.md` | 12 Dec, before any B run |
+| C1 | Two targets removed, test noise ×1.5: Hard fixed − Baseline | See `LABNOTES.md` | 12 Dec, before any C run |
+| D1, D2 | LSTM memory wiped − intact: Baseline; Hard fixed | See `LABNOTES.md` | 13 Dec, before any D run |
 
-H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. Each test reports the mean difference, a bootstrap 95% CI, effect sizes, and exact paired and unpaired permutation p-values (see "How the tests work"). The results are in `results/stats.csv`.
+The written predictions for A to D were drafted by Claude Code at my request (recorded in `LABNOTES.md`).
+
+H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. A1, A2, B1, B2 and C1 form a second Holm family, and D1 and D2 a third. Each test reports the mean difference, a bootstrap 95% CI, effect sizes, and exact paired and unpaired permutation p-values (see "How the tests work"). The results are in `results/stats.csv` (H2, Wide DR, Q1–Q3) and `results/stats_ext.csv` (A–D), and `results/table_tests.csv` lists every planned test.
 
 ## Main findings
 
 - The copilot's benefit grows as the user gets noisier: 1.5× the user alone at Lee et al.'s noise level, 4.6× at ×1.5. It also helps strongly with slower users, without being trained on them.
 - What matters is the average noise of the training user, not its variety. Training on a cleaner user (×0.75) or a range around ×1 costs little; training on a noisier user (×1.3 fixed or randomised, or a wide range averaging ×1.5) roughly halves the high-noise advantage.
 - Domain randomisation did not improve robustness over Lee et al.'s fixed user in any of the ranges tested.
+- Copilots trained without memory do about as well as the LSTM ones (no measurable difference), but wiping the memory of a trained LSTM copilot costs about 1 target/min at high noise.
+- With a 0.5 s hold instead of 2 s, the Baseline's high-noise advantage almost disappears and the other LSTM groups do worse than no copilot. The Hard fixed penalty remains.
 
 Full results, statistics and discussion are in the paper.
 
@@ -50,17 +60,23 @@ Everything not listed here is Lee et al.'s code, unchanged. Changes are marked w
 | File | Change |
 |---|---|
 | `SJtools/copilot/env.py` | Noise and delay dials for the surrogate user (`NOISE_SCALE`, `DELAY_SCALE`; 1.0 = Lee et al.), and domain randomisation (a new noise scale drawn at every trial reset, training only) |
-| `SJtools/copilot/train.py` | Command-line options `-seed`, `-noise_scale`, `-delay_scale`, `-noise_range`, `-delay_range`, `-gamma`, `-checkpoint_freq`; all random number generators seeded |
-| `SJtools/copilot/evaluate.py` | New: tests a trained copilot on a fixed user and writes one CSV row per test |
+| `SJtools/copilot/train.py` | Command-line options `-seed`, `-noise_scale`, `-delay_scale`, `-noise_range`, `-delay_range`, `-gamma`, `-checkpoint_freq`; all random number generators seeded; plain PPO now gets the same seed and gamma as RecurrentPPO |
+| `SJtools/copilot/evaluate.py` | New: tests a trained copilot (LSTM or feedforward) on a fixed user and writes one CSV row per test; options `-holdtime`, `-n_missing`, `-lstm_reset` for analyses A, C and D |
 | `SJtools/copilot/train.sh` | New: trains one condition for the given seeds, using `configs/` |
-| `SJtools/copilot/run_exams.sh` | New: runs every test used in the paper |
-| `SJtools/copilot/stats.py` | New: all statistical tests |
-| `SJtools/copilot/plot_grid.py`, `plot_curves.py`, `plot_summary.py`, `plot_trajectories.py` | New: the paper's figures |
+| `SJtools/copilot/run_exams.sh` | New: noise grid, delay grid and learning curves for each copilot |
+| `SJtools/copilot/run_ext.sh` | New: test-only analyses A (`hold05`), C (`missing`) and D (`wipe`) |
+| `SJtools/copilot/reproduce.py` | New: one command that regenerates every statistic, table and figure from `results/` |
+| `SJtools/copilot/stats.py`, `stats_ext.py` | New: statistical tests for H1, H2, Q1–Q3 and for A–D |
+| `SJtools/copilot/make_tables.py` | New: the paper's results table, as LaTeX and CSV |
+| `SJtools/copilot/plot_paper.py`, `plot_schematic.py` | New: the paper's figures |
+| `SJtools/copilot/plot_grid.py`, `plot_curves.py`, `plot_summary.py`, `plot_ext.py`, `plot_trajectories.py` | New: extra figures, not in the paper |
 | `configs/` | New: one settings file per condition; `common.args` holds the settings shared by all |
 
 ## Setup
 
 Tested on a MacBook Air (Apple M1, 8 GB), macOS, CPU only, Python 3.8.20.
+
+**Only want the statistics, tables and figures?** You don't need the full environment: `uv venv --python 3.8 .venv && source .venv/bin/activate && uv pip install numpy==1.24.4 pandas==2.0.3 matplotlib==3.7.3 PyYAML==6.0.1`, then go to "Quick route". Training and testing copilots needs everything below.
 
 The environment was made with [uv](https://docs.astral.sh/uv/) (0.13.9), which also downloads Python 3.8:
 
@@ -86,32 +102,40 @@ Without uv, with Python 3.8 installed: `python3.8 -m venv .venv`, activate it, t
 | `hard` | Hard fixed | fixed ×1.3 | 1–8 |
 | `harddr` | Hard DR | random each trial, U[0.8, 1.8] | 1–8 |
 | `easy` | Easy fixed | fixed ×0.75 | 1–8 |
+| `ff_normal` | FF Baseline | fixed ×1.0, no LSTM | 1–8 |
+| `ff_hard` | FF Hard | fixed ×1.3, no LSTM | 1–8 |
 
-All other settings are identical: `configs/common.args` (RecurrentPPO, 1.2 million steps, rollout 2,048, batch 512, γ = 0.98901, checkpoint every 50,000 steps) plus the defaults in `train.py` (for example learning rate 3e-4, constant).
+All other settings are identical: `configs/common.args` (RecurrentPPO, or plain PPO for the `ff_` conditions, 1.2 million steps, rollout 2,048, batch 512, γ = 0.98901, checkpoint every 50,000 steps) plus the defaults in `train.py` (for example learning rate 3e-4, constant).
 
 ## Reproduce everything
 
-### Quick route: from the included results (minutes)
+### Quick route: from the included results (about half a minute)
 
-The raw test results for all 48 copilots are in `results/`, so the statistics and figures can be regenerated without training:
+The raw test results for all 64 copilots are in `results/`, so every statistic, table and figure can be regenerated without training:
 
 ```
-python -m SJtools.copilot.stats
-python -m SJtools.copilot.plot_grid noise
-python -m SJtools.copilot.plot_grid delay
-python -m SJtools.copilot.plot_grid noise normal hard harddr easy
-python -m SJtools.copilot.plot_curves
-python -m SJtools.copilot.plot_curves normal hard harddr easy
-python -m SJtools.copilot.plot_summary
+python SJtools/copilot/reproduce.py
 ```
 
-Outputs go to `results/stats.csv` and `figures/`. The trajectory figure (`plot_trajectories.py`) needs trained models, so it is only in the full route.
+It runs each script below, then compares the new statistics and tables with the included ones and reports any difference.
 
-### Full route: train and test everything (about 2 days of CPU time on the laptop above)
+| Paper item | Script | Output |
+|---|---|---|
+| Fig. 1 (schematic) | `plot_schematic.py` | `figures/paper_fig0_schematic` |
+| Fig. 2 (learning curves) | `plot_paper.py` | `figures/paper_fig1_learning` |
+| Fig. 3 (noise and delay) | `plot_paper.py` | `figures/paper_fig2_grids` |
+| Fig. 4 (training noise) | `plot_paper.py` | `figures/paper_fig3_summary` |
+| Fig. 5 (memory) | `plot_paper.py` | `figures/paper_fig4_memory` |
+| Fig. 6 (hold time, missing targets) | `plot_paper.py` | `figures/paper_fig5_checks` |
+| Table IV (every planned test) | `stats.py`, `stats_ext.py`, then `make_tables.py` | `paper/tables/tab_tests.tex`, `results/table_tests.csv` |
+
+Tables I to III of the paper are descriptive and contain no results. To run one script on its own, use for example `python -m SJtools.copilot.plot_paper`. The trajectory figure (`plot_trajectories.py`, not in the paper) needs trained models, so it is only in the full route.
+
+### Full route: train and test everything (about 3 days on the laptop above)
 
 The tests append to existing files, so first move the included `results/` folder somewhere else (for example `mv results results_included && mkdir results`).
 
-**1. Train** 48 copilots: 6 conditions × 8 seeds. Each call trains the given seeds in parallel in the background; logs go to `logs/`. Four copilots at once took about 4 hours.
+**1. Train** 64 copilots: 8 conditions × 8 seeds. Each call trains the given seeds in parallel in the background; logs go to `logs/`. Four LSTM copilots at once took 3.1 to 7.5 hours (about 50 hours for all 48), four feedforward ones 25 to 36 minutes.
 
 ```
 mkdir -p logs
@@ -119,17 +143,25 @@ mkdir -p logs
 ./SJtools/copilot/train.sh normal 5 6 7 8
 ```
 
-Repeat for `narrow`, `robust`, `hard`, `harddr` and `easy`, waiting for each batch to finish. `./SJtools/copilot/train.sh <condition> check` prints the settings a condition uses without training. A run is finished when the last line of its log with `total_timesteps` shows 1,196,032 (the log prints every 8,192 steps; training ends at 1,200,128). Models are saved in `SJtools/copilot/runs/<condition>_s<seed>/`.
+Repeat for `narrow`, `robust`, `hard`, `harddr`, `easy`, `ff_normal` and `ff_hard`, waiting for each batch to finish. `./SJtools/copilot/train.sh <condition> check` prints the settings a condition uses without training. A run is finished when the last line of its log with `total_timesteps` shows 1,196,032 (the log prints every 8,192 steps; training ends at 1,200,128). Models are saved in `SJtools/copilot/runs/<condition>_s<seed>/`.
 
 **2. Test** every copilot (about 1.25 hours per condition when nothing else is running):
 
 ```
-nohup ./SJtools/copilot/run_exams.sh normal narrow robust hard harddr easy > logs/exams.log 2>&1 &
+nohup ./SJtools/copilot/run_exams.sh normal narrow robust hard harddr easy ff_normal ff_hard > logs/exams.log 2>&1 &
 ```
 
 For each copilot this writes `results/grid_<run>.csv` (10 noise levels, ×0.5 to ×3), `results/delay_<run>.csv` (5 delay levels, ×1 to ×2.5) and `results/curve_<run>.csv` (all checkpoints, for the learning curves). With `normal` it also writes the no-copilot control, `results/grid_off.csv` and `results/delay_off.csv`.
 
-**3. Statistics and figures:** the commands in the quick route, plus `python -m SJtools.copilot.plot_trajectories`.
+Then run the test-only analyses A, C and D on the 48 LSTM copilots, one after another (they took 41 minutes, 1 h 51 min and 3 h 4 min):
+
+```
+./SJtools/copilot/run_ext.sh hold05 normal narrow robust hard harddr easy
+./SJtools/copilot/run_ext.sh missing normal narrow robust hard harddr easy
+./SJtools/copilot/run_ext.sh wipe normal narrow robust hard harddr easy
+```
+
+**3. Statistics and figures:** the quick route command, plus `python -m SJtools.copilot.plot_trajectories`.
 
 ## How the tests work
 
@@ -140,7 +172,7 @@ For each copilot this writes `results/grid_<run>.csv` (10 noise levels, ×0.5 to
 - Advantage = copilot hit rate minus no-copilot hit rate at the same level.
 - Charge share = the share of the copilot's charge on the true target, averaged over each trial.
 
-`stats.py` reports, for each comparison, the mean difference in high-noise advantage (mean over noise ×1.2 to ×1.5), a bootstrap 95% CI (10,000 resamples, fixed seed), effect sizes, and exact paired (sign-flip) and unpaired (all 12,870 splits) permutation tests, with Holm correction across the follow-up questions. When each analysis was written down is shown in "Hypotheses and tests" above; the full record is in `LABNOTES.md`.
+`stats.py` reports, for each comparison, the mean difference in high-noise advantage (mean over noise ×1.2 to ×1.5), a bootstrap 95% CI (10,000 resamples, fixed seed), effect sizes, and exact paired (sign-flip) and unpaired (all 12,870 splits) permutation tests, with Holm correction across the follow-up questions. `stats_ext.py` uses the same formulas for A to D; comparisons of the same copilot under two test settings use the paired test. When each analysis was written down is shown in "Hypotheses and tests" above; the full record is in `LABNOTES.md`.
 
 ## Notes
 
@@ -151,6 +183,20 @@ For each copilot this writes `results/grid_<run>.csv` (10 noise levels, ×0.5 to
 - Differences found between Lee et al.'s paper and released code are listed in the paper and in `LABNOTES.md`. Where they differ, this project follows the released code.
 - The lab record of every step, problem and decision is in `LABNOTES.md`.
 
+## Supplementary folder
+
+The zip submitted with the paper is this repository without the parts of Lee et al.'s code that the cursor copilot does not use (EEG recordings and decoders, audio, robotic arm). The commands in this README work from its top folder. In the terms of the coursework brief:
+
+| Brief | Here |
+|---|---|
+| `src/` | `SJtools/`, `modules/` |
+| `configs/` | `configs/` |
+| `scripts/` | `SJtools/copilot/*.sh`, `reproduce.py`, `plot_*.py`, `stats*.py`, `make_tables.py` |
+| `results/raw/` | `results/` (one CSV per copilot and test) and `logs/` |
+| `figures/` | `figures/` (`paper_fig*` are the ones in the paper) |
+| `requirements.txt` | `requirements-lock.txt` |
+| Licence note | `LICENSE` and the last section of this file |
+
 ## Known limitations
 
 - **Simulated users only.** Every result comes from Lee et al.'s surrogate user, with no EEG and no human participants. The two dials change only its aiming noise and its timing. Real users also adapt, tire and change over a session, which the surrogate does not model.
@@ -158,10 +204,15 @@ For each copilot this writes `results/grid_<run>.csv` (10 noise levels, ×0.5 to
 - **Delay is only tested, never trained on.** No copilot was trained on a slower user, so the delay results show how far the Baseline's benefit transfers, not whether training on delay would help.
 - **One training budget and one set of hyperparameters.** Every condition uses Lee et al.'s settings and 1.2M steps, with no per-condition tuning. Wide DR was still improving at 1.2M steps, so part of its deficit may be a budget effect. The Hard copilots had plateaued by 0.4–0.6M steps.
 - **Limited domain randomisation.** Only uniform per-trial randomisation of the noise scale was tested, over three ranges. Other schemes, such as randomising delay or using a curriculum, might behave differently.
+- **Memory.** The feedforward and LSTM copilots differ in size as well as memory, and a wiped LSTM state is an input the network rarely met in training. B and D show what these copilots depend on, not whether memory is needed in general.
 - **Sample size and pairing.** There are 8 seeds per group. The same seed number in two conditions is a shared label, not a true pair, because the random streams diverge at once. Both paired and unpaired tests are reported for this reason.
 - **Test protocol.** Each copilot is tested with one test seed (1000) and 400 trials per level. One no-copilot control run per level is shared by every copilot, so noise in that control shifts all advantages equally. It cancels out of between-group comparisons but not out of absolute advantages. Only outward trials are scored.
 - **Charge share is a weak measure.** At temperature 1 the softmax caps any one target at 25.4% of the charge (chance is 11.1%).
 - **Small numerical differences.** Reruns on other hardware can differ by small floating-point amounts.
+
+## Generative AI acknowledgement
+
+I used Claude (Anthropic, https://claude.ai), including Claude Code with access to my project folder, to explain concepts, write and check code, launch runs and analyses on my computer, draft the predictions for analyses A to D, make the figures and tables, draft the paper's text, and write parts of this README. I used Edison Scientific, and the Consensus and Undermind connectors through Claude, to search the literature and check statements about cited papers. Every reported result comes from the logged runs in this repository.
 
 ## Licence and attribution
 
