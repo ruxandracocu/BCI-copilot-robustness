@@ -38,7 +38,7 @@ H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. A1, 
 
 ## Main findings
 
-- The copilot's benefit grows as the user gets noisier: 1.5× the user alone at Lee et al.'s noise level, 4.6× at ×1.5. It also helps strongly with slower users, without being trained on them.
+- The copilot's benefit grows as the user gets noisier: 1.5× the user alone at Lee et al.'s noise level, 3.4× at ×1.5. It also helps strongly with slower users, without being trained on them.
 - What matters is the average noise of the training user, not its variety. Training on a cleaner user (×0.75) or a range around ×1 costs little; training on a noisier user (×1.3 fixed or randomised, or a wide range averaging ×1.5) roughly halves the high-noise advantage.
 - Domain randomisation did not improve robustness over Lee et al.'s fixed user in any of the ranges tested.
 - Copilots trained without memory do about as well as the LSTM ones (no measurable difference), but wiping the memory of a trained LSTM copilot costs about 1 target/min at high noise.
@@ -64,6 +64,7 @@ Everything not listed here is Lee et al.'s code, unchanged. Changes are marked w
 | `SJtools/copilot/evaluate.py` | New: tests a trained copilot (LSTM or feedforward) on a fixed user and writes one CSV row per test; options `-holdtime`, `-n_missing`, `-lstm_reset` for analyses A, C and D |
 | `SJtools/copilot/train.sh` | New: trains one condition for the given seeds, using `configs/` |
 | `SJtools/copilot/run_exams.sh` | New: noise grid, delay grid and learning curves for each copilot |
+| `SJtools/copilot/run_controls.sh`, `control.py` | New: the no-copilot control for test seeds 1 to 8, and the advantage computed against it |
 | `SJtools/copilot/run_ext.sh` | New: test-only analyses A (`hold05`), C (`missing`) and D (`wipe`) |
 | `SJtools/copilot/reproduce.py` | New: one command that regenerates every statistic, table and figure from `results/` |
 | `SJtools/copilot/stats.py`, `stats_ext.py` | New: statistical tests for H1, H2, Q1–Q3 and for A–D |
@@ -151,7 +152,7 @@ Repeat for `narrow`, `robust`, `hard`, `harddr`, `easy`, `ff_normal` and `ff_har
 nohup ./SJtools/copilot/run_exams.sh normal narrow robust hard harddr easy ff_normal ff_hard > logs/exams.log 2>&1 &
 ```
 
-For each copilot this writes `results/grid_<run>.csv` (10 noise levels, ×0.5 to ×3), `results/delay_<run>.csv` (5 delay levels, ×1 to ×2.5) and `results/curve_<run>.csv` (all checkpoints, for the learning curves). With `normal` it also writes the no-copilot control, `results/grid_off.csv` and `results/delay_off.csv`.
+For each copilot this writes `results/grid_<run>.csv` (10 noise levels, ×0.5 to ×3), `results/delay_<run>.csv` (5 delay levels, ×1 to ×2.5) and `results/curve_<run>.csv` (all checkpoints, for the learning curves). After the `normal` group it also runs the no-copilot control for test seeds 1 to 8 (`run_controls.sh`), which writes `results/control_seed<N>.csv`: 17 settings per seed, including the 0.5 s hold.
 
 Then run the test-only analyses A, C and D on the 48 LSTM copilots, one after another (they took 41 minutes, 1 h 51 min and 3 h 4 min):
 
@@ -165,11 +166,12 @@ Then run the test-only analyses A, C and D on the 48 LSTM copilots, one after an
 
 ## How the tests work
 
-- Each copilot is tested with its final model, deterministic actions, and a fixed surrogate user (no randomisation), using test seed 1000.
+- Each copilot is tested with its final model, deterministic actions, and a fixed surrogate user (no randomisation). The test seed equals the copilot's training seed (1 to 8).
 - 400 trials per noise or delay level (200 per checkpoint for the learning curves); trials alternate outward and back, and only outward (centre to target) trials are scored.
 - Hit rate = outward hits per minute of outward trial time (Lee et al.'s definition).
 - No copilot = the same task with the copilot's pull set to zero.
-- Advantage = copilot hit rate minus no-copilot hit rate at the same level.
+- Advantage = copilot hit rate minus no-copilot hit rate at the same level and with the same test seed (`results/control_seed<N>.csv`, computed in `SJtools/copilot/control.py`).
+- **Correction, 25 Dec 2026.** `evaluate.py` set test seed 1000, but loading a copilot then reset the seed to the copilot's training seed. The `eval_seed` column therefore wrongly says 1000 in every result file except `control_seed*.csv`. The first version of the analysis subtracted one no-copilot run (which had really used seed 1) from every copilot. The control has since been run with all eight seeds and every statistic recomputed. The copilots' own results are unchanged. `evaluate.py` now sets the seed after loading. The old control files (`results/*_off.csv`) and the old statistics (`results/shared_control/`) are kept for the record.
 - Charge share = the share of the copilot's charge on the true target, averaged over each trial.
 
 `stats.py` reports, for each comparison, the mean difference in high-noise advantage (mean over noise ×1.2 to ×1.5), a bootstrap 95% CI (10,000 resamples, fixed seed), effect sizes, and exact paired (sign-flip) and unpaired (all 12,870 splits) permutation tests, with Holm correction across the follow-up questions. `stats_ext.py` uses the same formulas for A to D; comparisons of the same copilot under two test settings use the paired test. When each analysis was written down is shown in "Hypotheses and tests" above; the full record is in `LABNOTES.md`.
@@ -206,7 +208,7 @@ The zip submitted with the paper is this repository without the parts of Lee et 
 - **Limited domain randomisation.** Only uniform per-trial randomisation of the noise scale was tested, over three ranges. Other schemes, such as randomising delay or using a curriculum, might behave differently.
 - **Memory.** The feedforward and LSTM copilots differ in size as well as memory, and a wiped LSTM state is an input the network rarely met in training. B and D show what these copilots depend on, not whether memory is needed in general.
 - **Sample size and pairing.** There are 8 seeds per group. The same seed number in two conditions is a shared label, not a true pair, because the random streams diverge at once. Both paired and unpaired tests are reported for this reason.
-- **Test protocol.** Each copilot is tested with one test seed (1000) and 400 trials per level. One no-copilot control run per level is shared by every copilot, so noise in that control shifts all advantages equally. It cancels out of between-group comparisons but not out of absolute advantages. Only outward trials are scored.
+- **Test protocol.** Each copilot is tested with one test seed (its training seed) and 400 trials per level. The no-copilot control uses the same eight seeds, so noise in it cancels out of the mean differences between groups but not out of absolute advantages. Only outward trials are scored.
 - **Charge share is a weak measure.** At temperature 1 the softmax caps any one target at 25.4% of the charge (chance is 11.1%).
 - **Small numerical differences.** Reruns on other hardware can differ by small floating-point amounts.
 
