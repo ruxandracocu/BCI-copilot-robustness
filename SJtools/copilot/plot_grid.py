@@ -2,6 +2,7 @@
 # Usage: python -m SJtools.copilot.plot_grid noise    (or: delay)
 import sys, glob
 import pandas as pd
+from SJtools.copilot.control import advantage, off as control_off  # MODIFIED 25 Dec
 import matplotlib.pyplot as plt
 plt.rcParams.update({'font.size': 7, 'axes.titlesize': 7.5, 'legend.fontsize': 6})   # sized for print
 
@@ -18,9 +19,9 @@ MARKERS = {'normal': 'o', 'narrow': 's', 'robust': '^', 'hard': 'D', 'harddr': '
 
 # 2. read the copilot exams and the no-copilot control; advantage = copilot minus no copilot
 on = pd.concat([pd.read_csv(f) for f in glob.glob(f'results/{prefix}_*_s*.csv')])
-off = pd.read_csv(f'results/{prefix}_off.csv').set_index(col).sort_index()
+off = pd.DataFrame({c: control_off(c, over=col).mean() for c in ['out_hit_rate_per_min', 'out_success_pct']})  # mean over 8 test seeds
 M = 'out_hit_rate_per_min'
-on['adv'] = on[M] - on[col].map(off[M])
+on['adv'] = advantage(on)
 
 # 3. three panels, mean +- SEM across seeds, drawn at full IEEE page width (7.16 inches)
 panels = [(M, 'Hit rate (targets/min)'),

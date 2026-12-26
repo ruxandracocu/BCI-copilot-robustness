@@ -6,6 +6,7 @@
 import glob, itertools, os
 import numpy as np
 import pandas as pd
+from SJtools.copilot.control import advantage, off as control_off  # MODIFIED 25 Dec: control matched by test seed
 
 M = 'out_hit_rate_per_min'
 GROUPS = ['normal', 'narrow', 'robust', 'hard', 'harddr', 'easy']
@@ -55,16 +56,16 @@ def within(test, role, comparison, a, b, seed):
 
 # ---------- existing results (hold 2.0, k = 0): grid files, as in stats.py ----------
 grid = load('results/grid_*_s*.csv')
-grid_off = pd.read_csv('results/grid_off.csv').set_index('noise_scale')[M]
-grid['adv'] = grid[M] - grid['noise_scale'].map(grid_off)
+grid_off = control_off().mean()          # mean over the 8 test seeds, printed only
+grid['adv'] = advantage(grid)            # MODIFIED 25 Dec
 def per_copilot(df, levels):
     return df[df.noise_scale.isin(levels)].groupby(['label', 'train_seed'])['adv'].mean()
 
 # ---------- Extension A: hold time 0.5 s ----------
 hold = load('results/hold05_*_s*.csv')
-if hold is not None and os.path.exists('results/hold05_off.csv'):
-    off = pd.read_csv('results/hold05_off.csv').set_index('noise_scale')[M]
-    hold['adv'] = hold[M] - hold['noise_scale'].map(off)
+if hold is not None:
+    off = control_off(holdtime=0.5).mean()
+    hold['adv'] = advantage(hold, 0.5)       # MODIFIED 25 Dec
     h05 = per_copilot(hold, [1.2, 1.5])          # high-noise advantage at hold 0.5 (x1.2, x1.5)
     h20 = per_copilot(grid, [1.2, 1.5])          # same levels at hold 2.0, from the existing grid
     x1_05 = per_copilot(hold, [1.0])
@@ -100,8 +101,7 @@ if miss is not None and os.path.exists('results/missing_off.csv'):
     moff = pd.read_csv('results/missing_off.csv')
     print('No-copilot control by k (must not change with k):\n',
           moff.pivot(index='n_missing', columns='noise_scale', values=M).round(4).to_string(), '\n')
-    offk = moff.set_index(['n_missing', 'noise_scale'])[M]
-    miss['adv'] = miss[M] - [offk[(k, n)] for k, n in zip(miss.n_missing, miss.noise_scale)]
+    miss['adv'] = advantage(miss)            # MODIFIED 25 Dec (the control does not depend on k)
     adv = miss.set_index(['n_missing', 'noise_scale', 'label', 'train_seed'])['adv']
     i = 0
     for n in [1.0, 1.5]:
@@ -119,7 +119,7 @@ if miss is not None and os.path.exists('results/missing_off.csv'):
 # ---------- Extension D: memory wipe (pre-registered 13 Dec 20:12) ----------
 wipe = load('results/wipe_*_s*.csv')
 if wipe is not None:
-    wipe['adv'] = wipe[M] - wipe['noise_scale'].map(grid_off)
+    wipe['adv'] = advantage(wipe)            # MODIFIED 25 Dec
     w_hi, w_x1 = per_copilot(wipe, HIGH), per_copilot(wipe, [1.0])
     i_x1 = per_copilot(grid, [1.0])
     wg = set(w_hi.index.get_level_values(0))

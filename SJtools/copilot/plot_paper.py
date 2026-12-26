@@ -1,7 +1,7 @@
 # MODIFIED: new file. Final figures for the coursework paper (Framing 1, COURSEWORK_PLAN.md).
 # Reads only existing results/*.csv; writes new files only: figures/paper_fig1..5 (.pdf vector, .png preview).
 # Every number is computed here from the result files, with the same definitions as stats.py / stats_ext.py:
-#   advantage = copilot outward hit rate - no-copilot outward hit rate at the same setting (targets/min);
+#   advantage = copilot outward hit rate - no-copilot outward hit rate at the same setting and test seed (targets/min);
 #   high-noise advantage = mean over noise x1.2-x1.5 (A uses x1.2 and x1.5, the levels it was run at).
 # Usage (from the repository root): python SJtools/copilot/plot_paper.py
 import glob, re
@@ -9,6 +9,9 @@ import numpy as np
 import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+import os, sys
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
+from SJtools.copilot.control import advantage, off as control_off  # MODIFIED 25 Dec: control matched by test seed
 
 # ---------- style: IEEE two-column (column 3.5 in, page 7.16 in), text 8 pt, vector fonts ----------
 COL, PAGE = 3.5, 7.16
@@ -74,8 +77,8 @@ def line(ax, s, g, ls='-', mfc=None, label=None, alpha=1.0):
 
 # ---------- shared data ----------
 grid = load('results/grid_*_s*.csv')
-grid_off = pd.read_csv('results/grid_off.csv').set_index('noise_scale')[M]
-grid['adv'] = grid[M] - grid.noise_scale.map(grid_off)
+grid_off = control_off()                 # MODIFIED 25 Dec: 8 test seeds (rows) x noise levels
+grid['adv'] = advantage(grid)
 per = lambda df, col='noise_scale': df.set_index(col)['adv']
 
 def high_adv(df, levels=HIGH):
@@ -103,15 +106,14 @@ save(fig, 'paper_fig1_learning')
 
 # ====================== Fig 2: noise and delay grids ======================
 delay = load('results/delay_*_s*.csv')
-delay_off = pd.read_csv('results/delay_off.csv').set_index('delay_scale')[M]
-delay['adv'] = delay[M] - delay.delay_scale.map(delay_off)
+delay['adv'] = advantage(delay)
 fig, axes = plt.subplots(1, 3, figsize=(PAGE, 2.2))
 for g in ORDER:
     sub = grid[grid.label == g]
     line(axes[0], sub.set_index('noise_scale')[M], g, label=NAMES[g])
     line(axes[1], per(sub), g)
     line(axes[2], per(delay[delay.label == g], 'delay_scale'), g)
-axes[0].plot(grid_off.index, grid_off, color=INK, ls='--', marker='x', label='No copilot')
+axes[0].errorbar(grid_off.columns, grid_off.mean(), yerr=grid_off.sem(), color=INK, ls='--', marker='x', label='No copilot')
 for ax in axes[1:]:
     zero(ax)
 axes[1].axvspan(1.15, 1.55, color='#eeeeee', zorder=-1, lw=0)
@@ -149,7 +151,7 @@ save(fig, 'paper_fig3_summary')
 
 # ====================== Fig 4: what the copilot relies on (B: feedforward, D: memory wiped) ======================
 wipe = load('results/wipe_*_s*.csv')
-wipe['adv'] = wipe[M] - wipe.noise_scale.map(grid_off)
+wipe['adv'] = advantage(wipe)
 LV = [1.0, 1.1, 1.2, 1.3, 1.4, 1.5]
 fig, axes = plt.subplots(1, 3, figsize=(PAGE, 2.2), gridspec_kw={'width_ratios': [1, 1, 1.15]})
 for ax, g in zip(axes[:2], ['normal', 'hard']):
@@ -190,12 +192,10 @@ save(fig, 'paper_fig4_memory')
 
 # ====================== Fig 5: robustness checks (A: hold time, C: missing targets) ======================
 hold = load('results/hold05_*_s*.csv')
-hoff = pd.read_csv('results/hold05_off.csv').set_index('noise_scale')[M]
-hold['adv'] = hold[M] - hold.noise_scale.map(hoff)
+hold['adv'] = advantage(hold, 0.5)
 h20, h05 = high_adv(grid, [1.2, 1.5]), high_adv(hold, [1.2, 1.5])
 miss = load('results/missing_*_s*.csv')
-moff = pd.read_csv('results/missing_off.csv').set_index(['n_missing', 'noise_scale'])[M]
-miss['adv'] = miss[M] - [moff[(k, n)] for k, n in zip(miss.n_missing, miss.noise_scale)]
+miss['adv'] = advantage(miss)
 fig, axes = plt.subplots(1, 3, figsize=(PAGE, 2.3), gridspec_kw={'width_ratios': [1.25, 1, 1]})
 for i, g in enumerate(ORDER):
     for k, (src, mfc) in enumerate([(h20, COLORS[g]), (h05, 'white')]):

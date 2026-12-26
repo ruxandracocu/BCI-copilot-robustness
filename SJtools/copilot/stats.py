@@ -3,6 +3,7 @@
 import glob, itertools
 import numpy as np
 import pandas as pd
+from SJtools.copilot.control import advantage  # MODIFIED 25 Dec: control matched by test seed
 
 HIGH = [1.2, 1.3, 1.4, 1.5]          # pre-registered high-noise test range
 M = 'out_hit_rate_per_min'
@@ -10,8 +11,7 @@ rng = np.random.default_rng(0)       # fixed seed: the bootstrap gives the same 
 
 # 1. advantage over no copilot, for every copilot at every noise level
 on = pd.concat([pd.read_csv(f) for f in glob.glob('results/grid_*_s*.csv')])
-off = pd.read_csv('results/grid_off.csv').set_index('noise_scale')[M]
-on['adv'] = on[M] - on['noise_scale'].map(off)
+on['adv'] = advantage(on)  # MODIFIED 25 Dec (was: one shared control run, results/grid_off.csv)
 
 # 2. one number per copilot: mean advantage over the high-noise range, and the advantage at x1 and x2
 per_seed = pd.DataFrame({

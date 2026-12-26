@@ -3,6 +3,7 @@
 import glob
 import numpy as np
 import pandas as pd
+from SJtools.copilot.control import advantage  # MODIFIED 25 Dec
 import matplotlib.pyplot as plt
 plt.rcParams.update({'font.size': 7, 'axes.titlesize': 7.5, 'legend.fontsize': 6})   # sized for print
 
@@ -17,8 +18,7 @@ GROUPS = {'easy':   (0.75, False, 'Easy fixed (x0.75)',  'royalblue'),
 # 2. one number per copilot, defined exactly as in stats.py
 M = 'out_hit_rate_per_min'
 on = pd.concat([pd.read_csv(f) for f in glob.glob('results/grid_*_s*.csv')])
-off = pd.read_csv('results/grid_off.csv').set_index('noise_scale')[M]
-on['adv'] = on[M] - on['noise_scale'].map(off)
+on['adv'] = advantage(on)
 high = on[on.noise_scale.isin([1.2, 1.3, 1.4, 1.5])].groupby(['label', 'train_seed'])['adv'].mean()
 x1 = on[on.noise_scale == 1.0].groupby(['label', 'train_seed'])['adv'].first()
 

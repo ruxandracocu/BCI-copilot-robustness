@@ -4,6 +4,7 @@
 import glob, re
 import numpy as np
 import pandas as pd
+from SJtools.copilot.control import advantage, off as control_off  # MODIFIED 25 Dec
 import matplotlib.pyplot as plt
 plt.rcParams.update({'font.size': 7, 'axes.titlesize': 7.5, 'legend.fontsize': 6})   # sized for print
 
@@ -29,13 +30,13 @@ def dots(ax, x, vals, color):
     ax.scatter(np.full(len(vals), x) + np.linspace(-0.1, 0.1, len(vals)), vals, s=5, color=color, zorder=3)
 
 grid = load('results/grid_*_s*.csv')
-grid_off = pd.read_csv('results/grid_off.csv').set_index('noise_scale')[M]
-grid['adv'] = grid[M] - grid.noise_scale.map(grid_off)
+grid_off = control_off().mean()
+grid['adv'] = advantage(grid)
 
 # ---------- A: hold time ----------
 hold = load('results/hold05_*_s*.csv')
-hoff = pd.read_csv('results/hold05_off.csv').set_index('noise_scale')[M]
-hold['adv'] = hold[M] - hold.noise_scale.map(hoff)
+hoff = control_off(holdtime=0.5).mean()
+hold['adv'] = advantage(hold, 0.5)
 hi = lambda df: df[df.noise_scale.isin([1.2, 1.5])].groupby(['label', 'train_seed'])['adv'].mean()
 h20, h05 = hi(grid), hi(hold)
 fig, axes = plt.subplots(1, 2, figsize=(7.16, 2.4), gridspec_kw={'width_ratios': [1, 2.2]})
@@ -77,8 +78,7 @@ save(fig, 'ext_B_feedforward')
 
 # ---------- C: missing targets ----------
 miss = load('results/missing_*_s*.csv')
-moff = pd.read_csv('results/missing_off.csv').set_index(['n_missing', 'noise_scale'])[M]
-miss['adv'] = miss[M] - [moff[(k, n)] for k, n in zip(miss.n_missing, miss.noise_scale)]
+miss['adv'] = advantage(miss)
 fig, axes = plt.subplots(1, 2, figsize=(7.16, 2.4), sharey=False)
 for ax, n in zip(axes, [1.0, 1.5]):
     for g in GROUPS:
@@ -91,7 +91,7 @@ save(fig, 'ext_C_missing')
 
 # ---------- D: memory wipe (added 13 Dec) ----------
 wipe = load('results/wipe_*_s*.csv')
-wipe['adv'] = wipe[M] - wipe.noise_scale.map(grid_off)
+wipe['adv'] = advantage(wipe)
 fig, axes = plt.subplots(1, 2, figsize=(7.16, 2.4), gridspec_kw={'width_ratios': [1.3, 2]})
 for g in ['normal', 'hard']:
     for df, ls, tag in [(grid, '-', 'intact'), (wipe, ':', 'memory wiped')]:

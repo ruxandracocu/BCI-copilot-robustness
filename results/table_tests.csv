@@ -1,14 +1,14 @@
 test,family,comparison,measure,primary,mean_diff,ci_low,ci_high,effect,p_primary,p_other,p_holm
-H2,--,Narrow DR - Baseline,high-noise adv.,paired,-0.1802,-0.4892,0.1954,-0.3339,0.3672,0.2824,
+H2,--,Narrow DR - Baseline,high-noise adv.,paired,-0.1802,-0.4892,0.1954,-0.3339,0.3672,0.2794,
 Sec.,--,Wide DR - Baseline,high-noise adv.,paired,-0.9502,-1.2621,-0.6007,-1.8549,0.0078,0.0003,
-Q1,Q1--Q3,Hard fixed - Baseline,high-noise adv.,unpaired,-0.925,-1.2034,-0.6359,-2.9485,0.0003,0.0078,0.0009
-Q2,Q1--Q3,Hard DR - Hard fixed,high-noise adv.,unpaired,0.124,-0.1854,0.431,0.3661,0.4706,0.5469,0.5004
-Q3,Q1--Q3,Easy - Baseline,high-noise adv.,unpaired,-0.2095,-0.5298,0.1133,-0.6042,0.2502,0.3359,0.5004
-A1,A--C,Hard fixed - Baseline,"adv. (x1.2, x1.5), hold 0.5 s",unpaired,-1.996,-2.6227,-1.2941,-2.7902,0.0005,0.0078,0.0023
-A2,A--C,Baseline: hold 0.5 - hold 2.0,"high-noise adv. (x1.2, x1.5)",paired,-1.3777,-1.7731,-1.0339,-2.3727,0.0078,,0.0312
-B1,A--C,FF Hard - FF Baseline,high-noise adv.,unpaired,-0.4495,-0.8096,-0.1309,-1.2172,0.0219,0.0156,0.0657
-B2,A--C,FF Baseline - Baseline,high-noise adv.,unpaired,-0.1773,-0.5041,0.1867,-0.4702,0.3629,0.3906,0.3629
-B3,--,(FF Hard - FF Baseline) - (Hard fixed - Baseline),difference of differences,CI only,0.4755,0.0198,0.9004,,,,
-C1,A--C,Hard fixed - Baseline,"adv. at x1.5, 2 distractors removed",unpaired,-0.5187,-0.9716,-0.055,-1.0591,0.0533,0.0078,0.1066
+Q1,Q1--Q3,Hard fixed - Baseline,high-noise adv.,unpaired,-0.925,-1.2151,-0.6266,-2.8531,0.0005,0.0078,0.0014
+Q2,Q1--Q3,Hard DR - Hard fixed,high-noise adv.,unpaired,0.124,-0.1827,0.4393,0.3652,0.4727,0.5469,0.5116
+Q3,Q1--Q3,Easy - Baseline,high-noise adv.,unpaired,-0.2095,-0.5349,0.1167,-0.596,0.2558,0.3359,0.5116
+A1,A--C,Hard fixed - Baseline,"adv. (x1.2, x1.5), hold 0.5 s",unpaired,-1.996,-2.737,-1.2045,-2.4153,0.0006,0.0078,0.0031
+A2,A--C,Baseline: hold 0.5 - hold 2.0,"high-noise adv. (x1.2, x1.5)",paired,-1.4289,-1.8673,-1.052,-2.2562,0.0078,,0.0312
+B1,A--C,FF Hard - FF Baseline,high-noise adv.,unpaired,-0.4495,-0.827,-0.1141,-1.1563,0.0305,0.0156,0.0914
+B2,A--C,FF Baseline - Baseline,high-noise adv.,unpaired,-0.1773,-0.5135,0.1982,-0.4544,0.3803,0.3906,0.3803
+B3,--,(FF Hard - FF Baseline) - (Hard fixed - Baseline),difference of differences,CI only,0.4755,0.0028,0.9235,,,,
+C1,A--C,Hard fixed - Baseline,"adv. at x1.5, 2 distractors removed",unpaired,-0.5187,-0.9796,-0.0491,-1.038,0.0583,0.0078,0.1166
 D1,D,Baseline: wiped - intact,high-noise adv.,paired,-1.0244,-1.1848,-0.8507,-3.8928,0.0078,,0.0156
 D2,D,Hard fixed: wiped - intact,high-noise adv.,paired,-1.0344,-1.4032,-0.7138,-1.9276,0.0078,,0.0156
