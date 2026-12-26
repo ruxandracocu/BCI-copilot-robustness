@@ -66,6 +66,15 @@ if fu.any():
 x1 = per_seed['x1'].groupby(level=0).mean()
 print('Advantage at x1 as % of Baseline:', (100 * x1 / x1['normal']).round(1).to_dict())
 h1 = per_seed.loc['normal', 'x2'] / per_seed.loc['normal', 'x1']
-print(f'H1: Baseline keeps {100 * h1.mean():.1f}% (SEM {100 * h1.sem():.1f}) of its x1 advantage at x2\n')
+print(f'H1: Baseline keeps {100 * h1.mean():.1f}% (SEM {100 * h1.sem():.1f}) of its x1 advantage at x2 (mean of the 8 per-copilot ratios)')
+# MODIFIED 26 Dec: the same share as a ratio of the group means, which one copilot with a small x1 advantage cannot
+# dominate; bootstrap over copilots with its own generator, so no other number changes. -> results/h1.csv
+b = per_seed.loc['normal', ['x1', 'x2']].values
+i3 = np.random.default_rng(3).integers(0, len(b), (10000, len(b)))
+rb = 100 * b[i3, 1].mean(axis=1) / b[i3, 0].mean(axis=1)
+H1 = dict(mean_of_ratios_pct=100 * h1.mean(), sem_pct=100 * h1.sem(), min_ratio_pct=100 * h1.min(), max_ratio_pct=100 * h1.max(),
+          ratio_of_means_pct=100 * b[:, 1].mean() / b[:, 0].mean(), ci_low_pct=np.percentile(rb, 2.5), ci_high_pct=np.percentile(rb, 97.5))
+print('H1 as ratio of means: {ratio_of_means_pct:.1f}% (bootstrap 95% CI {ci_low_pct:.1f} to {ci_high_pct:.1f}); per-copilot ratios {min_ratio_pct:.0f}% to {max_ratio_pct:.0f}%\n'.format(**H1))
+pd.DataFrame([H1]).round(4).to_csv('results/h1.csv', index=False)
 print(res.round(3).to_string(index=False))
 res.round(4).to_csv('results/stats.csv', index=False)
