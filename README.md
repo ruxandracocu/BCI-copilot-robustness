@@ -21,7 +21,7 @@ The main measure is the **high-noise advantage**: the copilot's outward hit rate
 
 | Label | Comparison | Prediction | Written down |
 |---|---|---|---|
-| H1 | Baseline: share of its ×1 advantage it keeps at ×2 | Loses at least 50% (keeps 50% or less) | Project plan, before any results |
+| H1 | Baseline: share of its ×1 advantage it keeps at ×2 | Loses at least 50% (keeps 50% or less) | 22 Nov 2026, before any code was run. I predicted the direction; Claude proposed the 50% threshold (chat record, quoted in `LABNOTES.md`, 26 Dec entry) |
 | H2 (primary) | Narrow DR − Baseline | Narrow DR has the larger high-noise advantage | 4 Dec, before any Narrow DR test |
 | Secondary | Wide DR − Baseline | No predicted direction | 4 Dec, after first Wide DR results |
 | Q1 | Hard fixed − Baseline | No predicted direction | 6 Dec, before training any follow-up copilot |
@@ -34,9 +34,11 @@ The main measure is the **high-noise advantage**: the copilot's outward hit rate
 
 The written predictions for A to D were drafted by Claude Code at my request (recorded in `LABNOTES.md`).
 
-H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. A1, A2, B1, B2 and C1 form a second Holm family, and D1 and D2 a third. Each test reports the mean difference, a bootstrap 95% CI, effect sizes, and exact paired and unpaired permutation p-values (see "How the tests work"). The results are in `results/stats.csv` (H2, Wide DR, Q1–Q3) and `results/stats_ext.csv` (A–D), and `results/table_tests.csv` lists every planned test.
+H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. A1, A2, B1, B2 and C1 form a second Holm family, and D1 and D2 a third. Each test reports the mean difference, a bootstrap 95% CI, effect sizes, and exact paired and unpaired permutation p-values (see "How the tests work"). The results are in `results/stats.csv` (H2, Wide DR, Q1–Q3), `results/h1.csv` (H1) and `results/stats_ext.csv` (A–D), and `results/table_tests.csv` lists every planned test.
 
 ## Main findings
+
+**Read this before opening the result files:** the `eval_seed` column says 1000 in every file except `control_seed*.csv`, and that is wrong. Each copilot was really tested with its training seed (the `train_seed` column, 1 to 8). See "How the tests work".
 
 - The copilot's benefit grows as the user gets noisier: 1.5× the user alone at Lee et al.'s noise level, 3.4× at ×1.5. It also helps strongly with slower users, without being trained on them.
 - What matters is the average noise of the training user, not its variety. Training on a cleaner user (×0.75) or a range around ×1 costs little; training on a noisier user (×1.3 fixed or randomised, or a wide range averaging ×1.5) roughly halves the high-noise advantage.
@@ -214,7 +216,7 @@ The zip submitted with the paper is this repository without the parts of Lee et 
 
 ## Generative AI acknowledgement
 
-I used Claude (Anthropic, https://claude.ai), including Claude Code with access to my project folder, to explain concepts, write and check code, launch runs and analyses on my computer, draft the predictions for analyses A to D, make the figures and tables, draft the paper's text, and write parts of this README. I used Edison Scientific, and the Consensus and Undermind connectors through Claude, to search the literature and check statements about cited papers. Every reported result comes from the logged runs in this repository.
+I used Claude (Anthropic, https://claude.ai), including Claude Code with access to my project folder, to explain concepts, write and check code, launch runs and analyses on my computer, draft the predictions for analyses A to D, make the figures and tables, draft the paper's text, and write parts of this README. I used Edison Scientific, and the Consensus and Undermind connectors through Claude, to search the literature and check statements about cited papers. I chose the topic and research question, predicted the direction of H1, specified analyses A to C in a written brief, asked for analysis D and chose the framing. Claude proposed the 50% threshold of H1, proposed keeping A and C as checks of Q1, and found and corrected the test-seed error. The training conditions and the statistical methods were settled in discussion with Claude. `LABNOTES.md` is written in the first person, but Claude wrote most of its entries from the record of the work: the entries up to 9 Dec from our work sessions, and the entries from 12 Dec as it ran the work. The no-copilot control for test seeds 1 to 8 (`results/control_seed*.csv`) was run by Claude on a cloud Linux machine (x86-64), not on my laptop; its seed-1 rows equal my laptop's earlier control exactly. Every reported result comes from the logged runs in this repository.
 
 ## Licence and attribution
 
