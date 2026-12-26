@@ -33,6 +33,7 @@ p.add_argument('-noise_scale', type=float, default=1.0)
 p.add_argument('-delay_scale', type=float, default=1.0)
 p.add_argument('-n_trials', type=int, default=200)
 p.add_argument('-eval_seed', type=int, default=1000)
+p.add_argument('-missing_seed', type=int, default=1000, help='MODIFIED: seed for which targets are removed with -n_missing')  # MODIFIED
 p.add_argument('-holdtime', type=float, default=2.0, help='MODIFIED: hold (and dwell) time in s; 2.0 = training setting')  # MODIFIED
 p.add_argument('-n_missing', type=int, default=None, help='MODIFIED: remove k of the 7 non-prompted radial targets on each outward trial (adds an n_missing column)')  # MODIFIED
 p.add_argument('-lstm_reset', action='store_true', help='MODIFIED: reset the LSTM state before every tick (memory-wipe test; adds an lstm_reset column)')  # MODIFIED
@@ -47,7 +48,7 @@ envmod.NOISE_RANGE = envmod.DELAY_RANGE = None
 # ---------- 3a. MODIFIED: missing targets (Extension C) ----------
 # On each outward trial, k of the 7 radial targets that are not prompted are removed: they get zero
 # charge and the remaining charges are rescaled to sum to 1. The removed set comes from its own
-# generator seeded with (eval seed, outward-trial number), so the global random stream (user,
+# generator seeded with (missing seed, outward-trial number), so the global random stream (user,
 # targets) is untouched. The decoder is not changed. Wrong-target hits cannot happen in this task
 # (center_out_back sets ignoreWrongTarget), so removed targets can never count as wrong hits.
 # With k = 0 (or the option absent) nothing below is installed and the code path is the original.
@@ -64,7 +65,7 @@ if args.n_missing:
                 MISS['n_out'] += 1
                 radial = [i for i, q in enumerate(self.targetsPos)
                           if np.linalg.norm(q) > 1e-6 and np.linalg.norm(q - tgt) > 1e-6]  # the 7 distractors
-                r = np.random.default_rng([args.eval_seed, MISS['n_out']])
+                r = np.random.default_rng([args.missing_seed, MISS['n_out']])  # MODIFIED: own option, was eval_seed
                 mask = np.ones(len(self.targetsPos)); mask[r.choice(radial, args.n_missing, replace=False)] = 0
                 MISS['mask'] = mask
         if MISS['mask'] is None: return _orig_charge_vel(self, copilot_output, cursorPos, cursorVel)
@@ -92,6 +93,10 @@ env = SJ4DirectionsEnv(isEval=True, softmax_type='normal_target', reward_type='b
 # For PPO, predict() ignores the state and returns None, so the trial loop below is unchanged.
 _policy = load_from_zip_file(args.model_path, device='cpu')[0]['policy_class'].__name__
 model = (RecurrentPPO if 'Lstm' in _policy or 'Recurrent' in _policy else PPO).load(args.model_path, device='cpu')
+# MODIFIED 25 Dec: seed again AFTER loading. load() calls set_random_seed(<training seed>), which overwrote the
+# seeds set in step 2, so every result made before this line existed used the copilot's training seed (1-8) as
+# its test seed, whatever the eval_seed column says. To repeat those results, pass -eval_seed <training seed>.
+random.seed(args.eval_seed); np.random.seed(args.eval_seed); torch.manual_seed(args.eval_seed)
 
 # ---------- 5. run trials ----------
 outcomes, durations, outward = [], [], []  # hit/timeout/wrong; seconds; True if target is not the centre
@@ -143,6 +148,7 @@ def metrics(sel):
 out_m = metrics(outward); all_m = metrics([True] * len(outcomes))
 row = dict(label=args.label, train_seed=args.train_seed, copilot=args.copilot,
            noise_scale=args.noise_scale, delay_scale=args.delay_scale, eval_seed=args.eval_seed)
+if args.copilot == 'off': row['holdtime'] = args.holdtime  # MODIFIED 25 Dec: control files hold several hold times
 if args.n_missing is not None: row['n_missing'] = args.n_missing  # MODIFIED: only when the option is used
 if args.lstm_reset: row['lstm_reset'] = True  # MODIFIED: only when the option is used
 row.update({f'out_{k}': v for k, v in out_m.items()})
