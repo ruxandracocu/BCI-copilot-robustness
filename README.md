@@ -4,7 +4,7 @@ Code, configurations and raw results for the BIOE70077 (Reinforcement Learning f
 
 This repository is a fork of the code released with Lee et al., "Brain–computer interface control with artificial intelligence copilots", *Nature Machine Intelligence* 7, 1510–1523 (2025), doi:10.1038/s42256-025-01090-y. It starts from `kaolab-research/bci_raspy` commit `43a6355` (Zenodo doi:10.5281/zenodo.15164641). Lee et al.'s original README is kept as `README_original.md`.
 
-Online repository: https://github.com/ruxandracocu/BCI-copilot-robustness. The submitted version is tag `v1.0`. There is no dataset to download: every result comes from the simulator in this repository.
+Online repository: https://github.com/ruxandracocu/BCI-copilot-robustness. The submitted version is on the `extensions` branch, and the paper names the exact commit. There is no dataset to download: every result comes from the simulator in this repository.
 
 ## The question
 
