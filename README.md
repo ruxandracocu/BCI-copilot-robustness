@@ -23,7 +23,7 @@ The main measure is the **high-noise advantage**: the copilot's outward hit rate
 
 | Label | Comparison | Prediction | Written down |
 |---|---|---|---|
-| H1 | Baseline: share of its ×1 advantage it keeps at ×2 | Loses at least 50% (keeps 50% or less) | 22 Nov 2026, before any code was run. I predicted the direction; Claude proposed the 50% threshold (chat record, quoted in `LABNOTES.md`, 26 Dec entry) |
+| H1 | Baseline: share of its ×1 advantage it keeps at ×2 | Loses at least 50% (keeps 50% or less) | 22 Nov 2026, before any code was run. The author predicted the direction; Claude proposed the 50% threshold (chat record, quoted in `LABNOTES.md`, 26 Dec entry) |
 | H2 (primary) | Narrow DR − Baseline | Narrow DR has the larger high-noise advantage | 4 Dec, before any Narrow DR test |
 | Secondary | Wide DR − Baseline | No predicted direction | 4 Dec, after first Wide DR results |
 | Q1 | Hard fixed − Baseline | No predicted direction | 6 Dec, before training any follow-up copilot |
@@ -34,7 +34,7 @@ The main measure is the **high-noise advantage**: the copilot's outward hit rate
 | C1 | Two targets removed, test noise ×1.5: Hard fixed − Baseline | See `LABNOTES.md` | 12 Dec, before any C run |
 | D1, D2 | LSTM memory wiped − intact: Baseline; Hard fixed | See `LABNOTES.md` | 13 Dec, before any D run |
 
-The written predictions for A to D were drafted by Claude Code at my request (recorded in `LABNOTES.md`).
+The written predictions for A to D were drafted by Claude Code at the author's request (recorded in `LABNOTES.md`).
 
 H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. A1, A2, B1, B2 and C1 form a second Holm family, and D1 and D2 a third. Each test reports the mean difference, a bootstrap 95% CI, effect sizes, and exact paired and unpaired permutation p-values (see "How the tests work"). The results are in `results/stats.csv` (H2, Wide DR, Q1–Q3), `results/h1.csv` (H1) and `results/stats_ext.csv` (A–D), and `results/table_tests.csv` lists every planned test.
 
@@ -57,7 +57,7 @@ Lee et al.'s surrogate user aims at the target with an angular error (SD π/3), 
 - **Noise scale** multiplies the aiming-error SD and the jitter.
 - **Delay scale** multiplies the hold and turn times.
 
-## What I changed
+## What was changed in this study
 
 Everything not listed here is Lee et al.'s code, unchanged. Changes are marked with a `# MODIFIED` comment.
 
@@ -185,7 +185,7 @@ Then run the test-only analyses A, C and D on the 48 LSTM copilots, one after an
 - All random number generators are seeded, but reruns can differ by small floating-point amounts (thread scheduling, other hardware). Conclusions should not change.
 - Training and test logs are in `logs/`: one `<condition>_s<seed>.log` per copilot, plus `exams_*.log`. `logs/_incomplete/` holds the four Hard fixed runs stopped at about 950k steps when the laptop shut down (7 Dec). They were retrained from scratch and are not used in the results.
 - Trained models (`SJtools/copilot/runs/`) are not in the repository because of their size; the full route regenerates them.
-- My local `SJtools/copilot/runs/` also contains early test runs from setting up (for example `dials_*`, `gamma_*`, `speed_par_*`); they are not used in the paper and are not in the repository.
+- The author's local `SJtools/copilot/runs/` also contains early test runs from setting up (for example `dials_*`, `gamma_*`, `speed_par_*`); they are not used in the paper and are not in the repository.
 - Differences found between Lee et al.'s paper and released code are listed in the paper and in `LABNOTES.md`. Where they differ, this project follows the released code.
 - The lab record of every step, problem and decision is in `LABNOTES.md`.
 
@@ -218,12 +218,12 @@ The zip submitted with the paper is this repository without the parts of Lee et 
 
 ## Generative AI acknowledgement
 
-I used Claude (Anthropic, https://claude.ai), including Claude Code with access to my project folder, to explain concepts, write and check code, launch runs and analyses on my computer, draft the predictions for analyses A to D, make the figures and tables, draft the paper's text, and write parts of this README. I used Edison Scientific, and the Consensus and Undermind connectors through Claude, to search the literature and check statements about cited papers. I chose the topic and research question, predicted the direction of H1, specified analyses A to C in a written brief, asked for analysis D and chose the framing. Claude proposed the 50% threshold of H1, proposed keeping A and C as checks of Q1, and found and corrected the test-seed error. The training conditions and the statistical methods were settled in discussion with Claude. `LABNOTES.md` is written in the first person, but Claude wrote most of its entries from the record of the work: the entries up to 9 Dec from our work sessions, and the entries from 12 Dec as it ran the work. The no-copilot control for test seeds 1 to 8 (`results/control_seed*.csv`) was run by Claude on a cloud Linux machine (x86-64), not on my laptop; its seed-1 rows equal my laptop's earlier control exactly. Agents and connectors: Claude Code (Anthropic), run from the Claude desktop app with access to my project folder only, launched runs, edited code and managed my local repository. The Consensus connector (Consensus, through Anthropic's bio-research plugin), the Undermind connector (Undermind) and the PubMed connector, all obtained from Claude's connector directory, were used for literature search and for checking statements about cited papers. The commit records name the Claude versions (Claude Opus 5.5, Claude Opus 5.6, Claude Fable 5.2). Every reported result comes from the logged runs in this repository.
+The author used Claude (Anthropic, https://claude.ai), including Claude Code with access to the author's project folder, to explain concepts, write and check code, launch runs and analyses on the author's computer, draft the predictions for analyses A to D, make the figures and tables, draft the paper's text, and write parts of this README. The author used Edison Scientific, and the Consensus and Undermind connectors through Claude, to search the literature and check statements about cited papers. The author chose the topic and research question, predicted the direction of H1, specified analyses A to C in a written brief, asked for analysis D and chose the framing. Claude proposed the 50% threshold of H1, proposed keeping A and C as checks of Q1, and found and corrected the test-seed error. The training conditions and the statistical methods were settled in discussion with Claude. `LABNOTES.md` is written in the first person, but Claude wrote most of its entries from the record of the work: the entries up to 9 Dec from the work sessions with the author, and the entries from 12 Dec as it ran the work. The no-copilot control for test seeds 1 to 8 (`results/control_seed*.csv`) was run by Claude on a cloud Linux machine (x86-64), not on the author's laptop; its seed-1 rows equal the laptop's earlier control exactly. Agents and connectors: Claude Code (Anthropic), run from the Claude desktop app with access to the author's project folder only, launched runs, edited code and managed the author's local repository. The Consensus connector (Consensus, through Anthropic's bio-research plugin), the Undermind connector (Undermind) and the PubMed connector, all obtained from Claude's connector directory, were used for literature search and for checking statements about cited papers. The commit records name the Claude versions (Claude Opus 5.5, Claude Opus 5.6, Claude Fable 5.2). Every reported result comes from the logged runs in this repository.
 
 ## Collaboration
 
-I did not collaborate with other students on this coursework.
+The author did not collaborate with other students on this coursework.
 
 ## Licence and attribution
 
-Lee et al.'s code is under the BSD 3-Clause licence (`LICENSE`), which is kept unchanged. My changes are released under the same licence. If you use this code, please cite Lee et al. (2025) as well as this project.
+Lee et al.'s code is under the BSD 3-Clause licence (`LICENSE`), which is kept unchanged. The changes made in this study are released under the same licence. If you use this code, please cite Lee et al. (2025) as well as this project.

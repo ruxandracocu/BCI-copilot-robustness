@@ -212,3 +212,5 @@ Exams for the first 24 copilots: about 4 to 5 h on 6 Dec (three waves of 8 to 9 
 **26 Dec (later still).** Ruxandra said yes to publishing, and the `extensions` branch was pushed to GitHub by Claude. The tag `v1.0` named in the entry above was not created (the tag push was refused from Claude's machine), so the README and the paper name the branch and the commit instead.
 
 **27 Dec.** README: added the collaboration statement (Ruxandra: no other students). Checked the package against the module's coursework support page; no result changed.
+
+**27 Dec. Third person (Claude, at Ruxandra's request).** Ruxandra asked for the paper and the code package to be written in the third person. Reworded the paper, the README and two code comments (`evaluate.py`, `plot_trajectories.py`). Wording only: no code behaviour and no result changed. Earlier entries of these notes are a dated record and are left as written.
