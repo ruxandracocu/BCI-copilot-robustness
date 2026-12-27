@@ -17,7 +17,7 @@ ROWS = [1.0, 1.4]
 COLS = [('No copilot', None, 'black'), ('Baseline', 'normal_s1', 'purple'),
         ('Narrow DR', 'narrow_s5', 'teal'), ('Wide DR', 'robust_s7', 'crimson')]
 N_OUT = 16                                       # outward trials per panel
-PULL = ActionCTarget.calc_copilot_charge_vel     # Lee's real copilot pull, kept so we can switch it back on
+PULL = ActionCTarget.calc_copilot_charge_vel     # Lee's real copilot pull, kept so that it can be switched back on
 
 # 2. run one copilot at one noise level and record the cursor path of each outward trial
 def trajectories(run, noise, seed=1000):

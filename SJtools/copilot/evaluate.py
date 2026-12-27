@@ -132,8 +132,8 @@ while len(outcomes) < args.n_trials:
 
 # ---------- 6. metrics ----------
 # Outward trials (centre -> one of 8 targets) are the real test. A back trial after a failed
-# outward trial starts on the centre target and is a near-free hit, so we score outward trials
-# separately, and keep all-trial metrics too.
+# outward trial starts on the centre target and is a near-free hit, so outward trials are scored
+# separately, and all-trial metrics are kept too.
 def metrics(sel):
     o = [x for x, k in zip(outcomes, sel) if k]; d = [x for x, k in zip(durations, sel) if k]
     h = [t for x, t in zip(o, d) if x == 'hit']
