@@ -25,7 +25,7 @@ TEMPERATURE = 1.0  # MODIFIED: must match -action_param temperature used in trai
 
 # ---------- 1. command-line options ----------
 p = argparse.ArgumentParser()
-p.add_argument('-model_path', required=True, help='trained copilot .zip')
+p.add_argument('-model_path', default=None, help='trained copilot .zip')
 p.add_argument('-label', required=True, help='e.g. normal or robust')
 p.add_argument('-train_seed', type=int, required=True, help='seed the copilot was trained with (for the CSV)')
 p.add_argument('-copilot', choices=['on', 'off'], default='on')
@@ -37,6 +37,7 @@ p.add_argument('-missing_seed', type=int, default=1000, help='MODIFIED: seed for
 p.add_argument('-holdtime', type=float, default=2.0, help='MODIFIED: hold (and dwell) time in s; 2.0 = training setting')  # MODIFIED
 p.add_argument('-n_missing', type=int, default=None, help='MODIFIED: remove k of the 7 non-prompted radial targets on each outward trial (adds an n_missing column)')  # MODIFIED
 p.add_argument('-lstm_reset', action='store_true', help='MODIFIED: reset the LSTM state before every tick (memory-wipe test; adds an lstm_reset column)')  # MODIFIED
+p.add_argument('-rule', type=float, nargs=2, default=None, help='MODIFIED: KAPPA LAMBDA, hand-written goal-inference rule instead of a trained copilot (analysis F)')  # MODIFIED
 p.add_argument('-out', default='results/eval.csv')
 args = p.parse_args()
 
@@ -91,8 +92,26 @@ env = SJ4DirectionsEnv(isEval=True, softmax_type='normal_target', reward_type='b
                        center_out_back=True, velReplaceSoftmax=True, hideMass=True)  # MODIFIED: holdtime from -holdtime
 # MODIFIED: load with the class the copilot was saved with (RecurrentPPO for every LSTM copilot, PPO for Extension B).
 # For PPO, predict() ignores the state and returns None, so the trial loop below is unchanged.
-_policy = load_from_zip_file(args.model_path, device='cpu')[0]['policy_class'].__name__
-model = (RecurrentPPO if 'Lstm' in _policy or 'Recurrent' in _policy else PPO).load(args.model_path, device='cpu')
+if args.rule is not None:  # MODIFIED: analysis F
+    class Rule:
+        # Running score per target: l <- lambda * l + kappa * cos(angle between decoded velocity and target direction).
+        # exp(l) is an unnormalised probability per target. The charges follow it in proportion as far as the action
+        # range allows: u = clip(1 + l - max(l), 0, 1), action 2u - 1, so the rule has the same softmax and the same
+        # 25.4% cap as the trained copilots. It is told the nine target positions, never the goal.
+        kappa, lam = args.rule
+        def __init__(self): self.l = np.zeros(9)
+        def predict(self, obs, state=None, episode_start=None, deterministic=True):
+            if episode_start[0]: self.l = np.zeros(9)
+            pos, vel = np.ravel(obs)[:2], np.ravel(obs)[2:4]
+            d = np.array(env.taskGame.TaskCopilotAction.ActionType.targetsPos) - pos
+            n = np.linalg.norm(d, axis=1) * np.linalg.norm(vel)
+            self.l = self.lam * self.l + self.kappa * np.divide(d @ vel, n, out=np.zeros(9), where=n > 1e-9)
+            u = np.clip(1 + self.l - self.l.max(), 0, 1)
+            return (2 * u - 1).astype(np.float32), None
+    model = Rule()
+else:
+    _policy = load_from_zip_file(args.model_path, device='cpu')[0]['policy_class'].__name__
+    model = (RecurrentPPO if 'Lstm' in _policy or 'Recurrent' in _policy else PPO).load(args.model_path, device='cpu')
 # MODIFIED 25 Dec: seed again AFTER loading. load() calls set_random_seed(<training seed>), which overwrote the
 # seeds set in step 2, so every result made before this line existed used the copilot's training seed (1-8) as
 # its test seed, whatever the eval_seed column says. To repeat those results, pass -eval_seed <training seed>.

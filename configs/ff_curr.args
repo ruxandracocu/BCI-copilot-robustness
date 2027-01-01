@@ -1,0 +1,3 @@
+# Analysis E: feedforward copilot; user noise x1 for the first 600,000 steps, then x1.3 (as ff_hard) for the rest
+-model=PPO
+-noise_switch 600000 1.3

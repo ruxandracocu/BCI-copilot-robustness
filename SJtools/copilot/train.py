@@ -84,6 +84,8 @@ parser.add_argument('-noise_range', type=float, nargs=2, default=None, help='MOD
 parser.add_argument('-delay_range', type=float, nargs=2, default=None, help='MODIFIED: low high, randomise delay scale each trial')
 parser.add_argument('-trial_per_episode',type=int,default=1,help="number of trials until episode outputs done. normally this is 1, but worth experimenting to help LSTM learn dynamic")
 parser.add_argument('-gamma', type=float, default=0.99, help='MODIFIED: discount factor (paper reports 0.98901; SB3 default is 0.99)')
+parser.add_argument('-noise_switch', type=float, nargs=2, default=None, help='MODIFIED: STEP SCALE, change the fixed noise scale to SCALE after STEP steps (analysis E)')
+parser.add_argument('-skip_eval', default=False, action='store_true', help='MODIFIED: no evaluation callbacks during training (analysis E; they only log and keep a best model, which this study never uses)')
 parser.add_argument('-checkpoint_freq', type=int, default=0, help='MODIFIED: save a copy of the copilot every N steps (0 = off)')
 
 
@@ -264,6 +266,15 @@ if wandbUsed:
 
 if wandbUsed: callback = [eval_callback, lr_callback, tb_callback, WandbCallback()]
 else: callback = [eval_callback, lr_callback, tb_callback]
+# MODIFIED: analysis E
+if args.skip_eval: callback = []
+if args.noise_switch is not None:
+    from stable_baselines3.common.callbacks import BaseCallback
+    class NoiseSwitch(BaseCallback):
+        def _on_step(self):
+            if self.num_timesteps >= args.noise_switch[0]: envmod.NOISE_SCALE = args.noise_switch[1]
+            return True
+    callback.append(NoiseSwitch())
 # MODIFIED: save periodic snapshots so learning curves can be evaluated afterwards
 if args.checkpoint_freq > 0:
     callback.append(CheckpointCallback(save_freq=args.checkpoint_freq, save_path=os.path.join(myFiles.runFolder, 'checkpoints'), name_prefix='ckpt'))
@@ -275,6 +286,7 @@ if args.save: last_model.save(myFiles.lastModelPath)
 
 """ try model for 100 trials """
 # best model / last model
+if args.skip_eval: print("Done"); sys.exit(0)  # MODIFIED: analysis E, no best model was kept
 print("FINAL EVALUATION")
 best_model = None
 if args.save and args.model == "RecurrentPPO":
