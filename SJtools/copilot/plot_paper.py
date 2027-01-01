@@ -13,11 +13,11 @@ import os, sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from SJtools.copilot.control import advantage, off as control_off  # MODIFIED 25 Dec: control matched by test seed
 
-# ---------- style: IEEE two-column (column 3.5 in, page 7.16 in), text 8 pt, vector fonts ----------
+# ---------- style: IEEE two-column (column 3.5 in, page 7.16 in), text 9 pt, vector fonts ----------
 COL, PAGE = 3.5, 7.16
 mpl.rcParams.update({
-    'font.size': 8, 'axes.titlesize': 8, 'axes.labelsize': 8, 'xtick.labelsize': 7, 'ytick.labelsize': 7,
-    'legend.fontsize': 7, 'font.family': 'sans-serif', 'pdf.fonttype': 42, 'ps.fonttype': 42,
+    'font.size': 9, 'axes.titlesize': 9, 'axes.labelsize': 9, 'xtick.labelsize': 8, 'ytick.labelsize': 8,  # MODIFIED 1 Jan: was 8 and 7
+    'legend.fontsize': 8, 'font.family': 'sans-serif', 'pdf.fonttype': 42, 'ps.fonttype': 42,
     'axes.spines.top': False, 'axes.spines.right': False, 'axes.linewidth': 0.6,
     'xtick.major.width': 0.6, 'ytick.major.width': 0.6, 'lines.linewidth': 1.2, 'lines.markersize': 3.5,
     'errorbar.capsize': 1.5, 'legend.frameon': False, 'savefig.bbox': 'tight', 'savefig.pad_inches': 0.02})
@@ -49,7 +49,7 @@ def zero(ax):
 
 
 def letter(ax, i, dx=-0.16):
-    ax.text(dx, 1.04, '(' + 'abcdef'[i] + ')', transform=ax.transAxes, fontsize=8, fontweight='bold', va='bottom')
+    ax.text(dx - 0.08, 1.07, '(' + 'abcdef'[i] + ')', transform=ax.transAxes, fontsize=9, fontweight='bold', va='bottom')
 
 
 def save(fig, name):
@@ -87,8 +87,8 @@ def high_adv(df, levels=HIGH):
 # ====================== Fig 1: learning curves (reproduction) ======================
 curve = load('results/curve_*.csv')
 curve['step'] = curve.model_path.apply(lambda p: int(m.group(1)) if (m := re.search(r'ckpt_(\d+)_steps', p)) else 1200128)
-panels = [('out_success_pct', 'Success (%)'), (M, 'Hit rate (targets/min)'), ('out_charge_share_pct', 'Charge on true target (%)')]
-fig, axes = plt.subplots(1, 3, figsize=(PAGE, 2.1))
+panels = [('out_success_pct', 'Success (%)'), (M, 'Hit rate (targets/min)'), ('out_charge_share_pct', 'Charge on goal (%)')]
+fig, axes = plt.subplots(1, 3, figsize=(PAGE, 2.3))
 for g in ORDER:
     sub = curve[curve.label == g].groupby('step')
     for ax, (c, _) in zip(axes, panels):
@@ -98,7 +98,7 @@ for g in ORDER:
 for i, (ax, (_, t)) in enumerate(zip(axes, panels)):
     ax.set(xlabel='Training steps (millions)', ylabel=t); letter(ax, i, -0.2)
 axes[2].axhline(100 / 9, color=GRID, lw=0.6, ls=(0, (2, 2)))
-axes[2].text(1.2, 100 / 9 + 0.6, 'chance (1/9)', ha='right', fontsize=6.5, color=INK)
+axes[2].text(1.2, 100 / 9 + 0.6, 'chance (1/9)', ha='right', fontsize=8, color=INK)
 fig.legend(*axes[0].get_legend_handles_labels(), loc='upper center', bbox_to_anchor=(0.5, 0.02), ncol=6,
            handlelength=1.5, columnspacing=1.2)
 fig.tight_layout()
@@ -107,7 +107,7 @@ save(fig, 'paper_fig1_learning')
 # ====================== Fig 2: noise and delay grids ======================
 delay = load('results/delay_*_s*.csv')
 delay['adv'] = advantage(delay)
-fig, axes = plt.subplots(1, 3, figsize=(PAGE, 2.2))
+fig, axes = plt.subplots(1, 3, figsize=(PAGE, 2.35))
 for g in ORDER:
     sub = grid[grid.label == g]
     line(axes[0], sub.set_index('noise_scale')[M], g, label=NAMES[g])
@@ -117,7 +117,7 @@ axes[0].errorbar(grid_off.columns, grid_off.mean(), yerr=grid_off.sem(), color=I
 for ax in axes[1:]:
     zero(ax)
 axes[1].axvspan(1.15, 1.55, color='#eeeeee', zorder=-1, lw=0)
-axes[1].text(1.35, axes[1].get_ylim()[0], 'x1.2-1.5', ha='center', va='bottom', fontsize=6.5, color=INK)
+axes[1].text(1.35, axes[1].get_ylim()[0] + 0.02, 'x1.2-1.5', ha='center', va='bottom', fontsize=8, color=INK)
 axes[0].set(xlabel='User noise scale', ylabel='Hit rate (targets/min)')
 axes[1].set(xlabel='User noise scale', ylabel='Advantage (targets/min)')
 axes[2].set(xlabel='User delay scale (noise x1)', ylabel='Advantage (targets/min)')
@@ -141,7 +141,7 @@ for ax, s, t in [(axes[0], hi, 'High noise (x1.2-1.5)'), (axes[1], x1, 'Standard
         ax.errorbar(x, m, yerr=[[m - lo], [up - m]], fmt=MARKERS[g], color=COLORS[g], ms=4, capsize=2, lw=1,
                     mfc='white' if g in DR else COLORS[g], label=NAMES[g])
         print(f'  {t:22s} {NAMES[g]:22s} {m:6.3f} [{lo:6.3f}, {up:6.3f}]')
-    zero(ax); ax.set_title(t); ax.set_xticks([0.75, 1.0, 1.3, 1.5]); ax.set_xlabel('Mean training noise')
+    zero(ax); ax.set_title(t); ax.set_xticks([0.75, 1.0, 1.3, 1.5]); ax.set_xticklabels(['.75', '1', '1.3', '1.5']); ax.set_xlabel('Mean training noise')
 axes[0].set_ylabel('Advantage (targets/min)')
 letter(axes[0], 0, -0.34); letter(axes[1], 1, -0.22)
 fig.legend(*axes[0].get_legend_handles_labels(), loc='upper center', bbox_to_anchor=(0.5, 0.03), ncol=2,
@@ -153,7 +153,7 @@ save(fig, 'paper_fig3_summary')
 wipe = load('results/wipe_*_s*.csv')
 wipe['adv'] = advantage(wipe)
 LV = [1.0, 1.1, 1.2, 1.3, 1.4, 1.5]
-fig, axes = plt.subplots(1, 3, figsize=(PAGE, 2.2), gridspec_kw={'width_ratios': [1, 1, 1.15]})
+fig, axes = plt.subplots(1, 3, figsize=(PAGE, 2.35), gridspec_kw={'width_ratios': [1, 1, 1.15]})
 for ax, g in zip(axes[:2], ['normal', 'hard']):
     sel = lambda df, lab: per(df[(df.label == lab) & df.noise_scale.isin(LV)])
     line(ax, sel(grid, g), g, label='LSTM, intact')
@@ -196,7 +196,7 @@ hold['adv'] = advantage(hold, 0.5)
 h20, h05 = high_adv(grid, [1.2, 1.5]), high_adv(hold, [1.2, 1.5])
 miss = load('results/missing_*_s*.csv')
 miss['adv'] = advantage(miss)
-fig, axes = plt.subplots(1, 3, figsize=(PAGE, 2.3), gridspec_kw={'width_ratios': [1.25, 1, 1]})
+fig, axes = plt.subplots(1, 3, figsize=(PAGE, 2.7), gridspec_kw={'width_ratios': [1.25, 1, 1]})
 for i, g in enumerate(ORDER):
     for k, (src, mfc) in enumerate([(h20, COLORS[g]), (h05, 'white')]):
         m, lo, up = boot_ci(src.loc[g].values)
@@ -205,7 +205,7 @@ for i, g in enumerate(ORDER):
 axes[0].set_xticks(range(len(ORDER)))
 axes[0].set_xticklabels([SHORT[g] for g in ORDER], rotation=30, ha='right', rotation_mode='anchor')
 axes[0].set(ylabel='Advantage (targets/min)', xlabel='Mean of noise x1.2 and x1.5',
-            title='Hold time 2.0 s (filled) vs 0.5 s (open)')
+            title='Hold 2.0 s (filled), 0.5 s (open)')
 zero(axes[0])
 for ax, n in zip(axes[1:], [1.0, 1.5]):
     for g in ORDER:

@@ -23,7 +23,7 @@ The main measure is the **high-noise advantage**: the copilot's outward hit rate
 
 | Label | Comparison | Prediction | Written down |
 |---|---|---|---|
-| H1 | Baseline: share of its ×1 advantage it keeps at ×2 | Loses at least 50% (keeps 50% or less) | 22 Nov 2026, before any code was run. The author predicted the direction; Claude proposed the 50% threshold (chat record, quoted in `LABNOTES.md`, 26 Dec entry) |
+| H1 | Baseline: share of its ×1 advantage it keeps at ×2 | Loses at least 50% (keeps 50% or less) | 22 Nov 2026, before any code was run. Record quoted in `LABNOTES.md`, 26 Dec entry |
 | H2 (primary) | Narrow DR − Baseline | Narrow DR has the larger high-noise advantage | 4 Dec, before any Narrow DR test |
 | Secondary | Wide DR − Baseline | No predicted direction | 4 Dec, after first Wide DR results |
 | Q1 | Hard fixed − Baseline | No predicted direction | 6 Dec, before training any follow-up copilot |
@@ -33,10 +33,13 @@ The main measure is the **high-noise advantage**: the copilot's outward hit rate
 | B1, B2, B3 | Feedforward copilots: FF Hard − FF Baseline; FF Baseline − Baseline; difference of differences | See `LABNOTES.md` | 12 Dec, before any B run |
 | C1 | Two targets removed, test noise ×1.5: Hard fixed − Baseline | See `LABNOTES.md` | 12 Dec, before any C run |
 | D1, D2 | LSTM memory wiped − intact: Baseline; Hard fixed | See `LABNOTES.md` | 13 Dec, before any D run |
+| E1, E2, E3 (exploratory) | New feedforward copilots: ×1.3 throughout − ×1 throughout; ×1 then ×1.3 − ×1.3 throughout; ×1 then ×1.3 − ×1 throughout | See `PLAN_E_F_G.md` | 1 Jan 2027, before any E run |
+| F1 (exploratory) | Baseline − a hand-written goal-inference rule | See `PLAN_E_F_G.md` | 1 Jan 2027, after a check at ×1 |
+| G (descriptive) | Lee et al.'s released copilot in this study's test | none | 1 Jan 2027 |
 
-The written predictions for A to D were drafted by Claude Code at the author's request (recorded in `LABNOTES.md`).
+The predictions for A to G are in `LABNOTES.md` and `PLAN_E_F_G.md`, written before the runs. Analyses E to G ran on a cloud Linux machine.
 
-H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. A1, A2, B1, B2 and C1 form a second Holm family, and D1 and D2 a third. Each test reports the mean difference, a bootstrap 95% CI, effect sizes, and exact paired and unpaired permutation p-values (see "How the tests work"). The results are in `results/stats.csv` (H2, Wide DR, Q1–Q3), `results/h1.csv` (H1) and `results/stats_ext.csv` (A–D), and `results/table_tests.csv` lists every planned test.
+H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. A1, A2, B1, B2 and C1 form a second Holm family, D1 and D2 a third, and E1 to E3 a fourth. Each test reports the mean difference, a bootstrap 95% CI, effect sizes, and exact paired and unpaired permutation p-values (see "How the tests work"). The results are in `results/stats.csv` (H2, Wide DR, Q1–Q3), `results/h1.csv` (H1) and `results/stats_ext.csv` (A–D), and `results/table_tests.csv` lists every planned test.
 
 ## Main findings
 
@@ -47,6 +50,9 @@ H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. A1, 
 - Domain randomisation did not improve robustness over Lee et al.'s fixed user in any of the ranges tested.
 - Copilots trained without memory do about as well as the LSTM ones (no measurable difference), but wiping the memory of a trained LSTM copilot costs about 1 target/min at high noise.
 - With a 0.5 s hold instead of 2 s, the Baseline's high-noise advantage almost disappears and the other LSTM groups do worse than no copilot. The Hard fixed penalty remains.
+- A hand-written goal-inference rule, with no learning, gives a far larger high-noise advantage than the Baseline: 5.51 against 1.64 targets/min (exploratory, analysis F). The copilot learns only part of the help that is possible.
+- Lee et al.'s released copilot reaches 64.1% outward success in this study's test (range over eight test users 59.5 to 67.5%), so the test itself is comparable with theirs (analysis G).
+- Why a noisier training user hurts is still open. New feedforward copilots that trained with the standard user first and the noisier one second did no better than those trained with the noisier user throughout, but the penalty itself was not significant in this set (exploratory, analysis E).
 
 Full results, statistics and discussion are in the paper.
 
@@ -64,12 +70,13 @@ Everything not listed here is Lee et al.'s code, unchanged. Changes are marked w
 | File | Change |
 |---|---|
 | `SJtools/copilot/env.py` | Noise and delay dials for the surrogate user (`NOISE_SCALE`, `DELAY_SCALE`; 1.0 = Lee et al.), and domain randomisation (a new noise scale drawn at every trial reset, training only) |
-| `SJtools/copilot/train.py` | Command-line options `-seed`, `-noise_scale`, `-delay_scale`, `-noise_range`, `-delay_range`, `-gamma`, `-checkpoint_freq`; all random number generators seeded; plain PPO now gets the same seed and gamma as RecurrentPPO |
-| `SJtools/copilot/evaluate.py` | New: tests a trained copilot (LSTM or feedforward) on a fixed user and writes one CSV row per test; options `-holdtime`, `-n_missing`, `-lstm_reset` for analyses A, C and D |
+| `SJtools/copilot/train.py` | Command-line options `-seed`, `-noise_scale`, `-delay_scale`, `-noise_range`, `-delay_range`, `-gamma`, `-checkpoint_freq`, `-noise_switch` and `-skip_eval` (analysis E); all random number generators seeded; plain PPO now gets the same seed and gamma as RecurrentPPO |
+| `SJtools/copilot/evaluate.py` | New: tests a trained copilot (LSTM or feedforward) on a fixed user and writes one CSV row per test; options `-holdtime`, `-n_missing`, `-lstm_reset` for analyses A, C and D; `-rule` tests the hand-written rule instead of a model (F) |
 | `SJtools/copilot/train.sh` | New: trains one condition for the given seeds, using `configs/` |
 | `SJtools/copilot/run_exams.sh` | New: noise grid, delay grid and learning curves for each copilot |
 | `SJtools/copilot/run_controls.sh`, `control.py` | New: the no-copilot control for test seeds 1 to 8, and the advantage computed against it |
 | `SJtools/copilot/run_ext.sh` | New: test-only analyses A (`hold05`), C (`missing`) and D (`wipe`) |
+| `SJtools/copilot/run_efg.sh`, `stats_efg.py` | New: runs and analyses E (order of training noise), F (hand-written rule) and G (Lee et al.'s released copilot) |
 | `SJtools/copilot/reproduce.py` | New: one command that regenerates every statistic, table and figure from `results/` |
 | `SJtools/copilot/stats.py`, `stats_ext.py` | New: statistical tests for H1, H2, Q1–Q3 and for A–D |
 | `SJtools/copilot/make_tables.py` | New: the paper's results table, as LaTeX and CSV |
@@ -110,13 +117,15 @@ Without uv, with Python 3.8 installed: `python3.8 -m venv .venv`, activate it, t
 | `ff_normal` | FF Baseline | fixed ×1.0, no LSTM | 1–8 |
 | `ff_hard` | FF Hard | fixed ×1.3, no LSTM | 1–8 |
 
+Added on 1 January 2027 for analysis E, with seeds 9–16 and results in `results/efg/`: new copies of `ff_normal` and `ff_hard`, and `ff_curr` (no LSTM, ×1.0 for the first 600,000 steps, then ×1.3).
+
 All other settings are identical: `configs/common.args` (RecurrentPPO, or plain PPO for the `ff_` conditions, 1.2 million steps, rollout 2,048, batch 512, γ = 0.98901, checkpoint every 50,000 steps) plus the defaults in `train.py` (for example learning rate 3e-4, constant).
 
 ## Reproduce everything
 
 ### Quick route: from the included results (about half a minute)
 
-The raw test results for all 64 copilots are in `results/`, so every statistic, table and figure can be regenerated without training:
+The raw test results for all 88 copilots are in `results/` (analyses E to G: `results/efg/`), so every statistic, table and figure can be regenerated without training:
 
 ```
 python SJtools/copilot/reproduce.py
@@ -132,6 +141,7 @@ It runs each script below, then compares the new statistics and tables with the 
 | Fig. 4 (training noise) | `plot_paper.py` | `figures/paper_fig3_summary` |
 | Fig. 5 (memory) | `plot_paper.py` | `figures/paper_fig4_memory` |
 | Fig. 6 (hold time, missing targets) | `plot_paper.py` | `figures/paper_fig5_checks` |
+| Fig. 7 (simple rule, released copilot, order of training noise) | `stats_efg.py` | `figures/paper_fig6_baselines`, `results/stats_efg.csv`, `results/summary_efg.csv` |
 | Table IV (every planned test) | `stats.py`, `stats_ext.py`, then `make_tables.py` | `paper/tables/tab_tests.tex`, `results/table_tests.csv` |
 
 Tables I to III of the paper are descriptive and contain no results. To run one script on its own, use for example `python -m SJtools.copilot.plot_paper`. The trajectory figure (`plot_trajectories.py`, not in the paper) needs trained models, so it is only in the full route.
@@ -164,6 +174,12 @@ Then run the test-only analyses A, C and D on the 48 LSTM copilots, one after an
 ./SJtools/copilot/run_ext.sh hold05 normal narrow robust hard harddr easy
 ./SJtools/copilot/run_ext.sh missing normal narrow robust hard harddr easy
 ./SJtools/copilot/run_ext.sh wipe normal narrow robust hard harddr easy
+```
+
+Analyses E, F and G (the released model is in Lee et al.'s repository; leave the path out to skip G):
+
+```
+./SJtools/copilot/run_efg.sh 4 path/to/T8B_LSTM2_truedecay/last_model.zip
 ```
 
 **3. Statistics and figures:** the quick route command, plus `python -m SJtools.copilot.plot_trajectories`.
@@ -206,7 +222,7 @@ The zip submitted with the paper is this repository without the parts of Lee et 
 ## Known limitations
 
 - **Simulated users only.** Every result comes from Lee et al.'s surrogate user, with no EEG and no human participants. The two dials change only its aiming noise and its timing. Real users also adapt, tire and change over a session, which the surrogate does not model.
-- **Partial reproduction of the baseline.** The released code runs 20 ms ticks (500-tick timeout), while the paper ran its tasks at 50 ms ticks. The Baseline copilot reaches about 77–80% outward success, against about 65% in Lee et al.'s Extended Data Fig. 5. The learning-curve shape matches the paper (plateau by about 400k steps), but the absolute numbers do not. This project follows the released code.
+- **Partial reproduction of the baseline.** The released code runs 20 ms ticks (500-tick timeout), while the paper ran its tasks at 50 ms ticks. The Baseline copilots reach 75.6% outward success on average, against about 65% in Lee et al.'s Extended Data Fig. 5. The learning-curve shape matches the paper (plateau by about 400k steps), but the absolute numbers do not. This project follows the released code.
 - **Delay is only tested, never trained on.** No copilot was trained on a slower user, so the delay results show how far the Baseline's benefit transfers, not whether training on delay would help.
 - **One training budget and one set of hyperparameters.** Every condition uses Lee et al.'s settings and 1.2M steps, with no per-condition tuning. Wide DR was still improving at 1.2M steps, so part of its deficit may be a budget effect. The Hard copilots had plateaued by 0.4–0.6M steps.
 - **Limited domain randomisation.** Only uniform per-trial randomisation of the noise scale was tested, over three ranges. Other schemes, such as randomising delay or using a curriculum, might behave differently.
@@ -216,9 +232,9 @@ The zip submitted with the paper is this repository without the parts of Lee et 
 - **Charge share is a weak measure.** At temperature 1 the softmax caps any one target at 25.4% of the charge (chance is 11.1%).
 - **Small numerical differences.** Reruns on other hardware can differ by small floating-point amounts.
 
-## Generative AI acknowledgement
+## AI statement
 
-The author used Claude (Anthropic, https://claude.ai), including Claude Code with access to the author's project folder, to explain concepts, write and check code, launch runs and analyses on the author's computer, draft the predictions for analyses A to D, make the figures and tables, draft the paper's text, and write parts of this README. The author used Edison Scientific, and the Consensus and Undermind connectors through Claude, to search the literature and check statements about cited papers. The author chose the topic and research question, predicted the direction of H1, specified analyses A to C in a written brief, asked for analysis D and chose the framing. Claude proposed the 50% threshold of H1, proposed keeping A and C as checks of Q1, and found and corrected the test-seed error. The training conditions and the statistical methods were settled in discussion with Claude. `LABNOTES.md` is written in the first person, but Claude wrote most of its entries from the record of the work: the entries up to 9 Dec from the work sessions with the author, and the entries from 12 Dec as it ran the work. The no-copilot control for test seeds 1 to 8 (`results/control_seed*.csv`) was run by Claude on a cloud Linux machine (x86-64), not on the author's laptop; its seed-1 rows equal the laptop's earlier control exactly. Agents and connectors: Claude Code (Anthropic), run from the Claude desktop app with access to the author's project folder only, launched runs, edited code and managed the author's local repository. The Consensus connector (Consensus, through Anthropic's bio-research plugin), the Undermind connector (Undermind) and the PubMed connector, all obtained from Claude's connector directory, were used for literature search and for checking statements about cited papers. The Claude versions used were Claude Opus 5.5, Claude Opus 5.6 and Claude Fable 5.2. Every reported result comes from the logged runs in this repository.
+*To be written by the author before submission.*
 
 ## Collaboration
 

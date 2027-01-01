@@ -8,14 +8,14 @@ import os, re, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 os.chdir(ROOT)
-STEPS = [('Tests H1, H2, Q1-Q3', ['stats']), ('Tests A-D', ['stats_ext']), ('Tables', ['make_tables']),
+STEPS = [('Tests H1, H2, Q1-Q3', ['stats']), ('Tests A-D', ['stats_ext']), ('Tests E-G and Paper Fig. 7', ['stats_efg']), ('Tables', ['make_tables']),
          ('Paper Fig. 1 (schematic)', ['plot_schematic']), ('Paper Figs. 2-6', ['plot_paper']),
          ('Extra: noise grid', ['plot_grid', 'noise']), ('Extra: delay grid', ['plot_grid', 'delay']),
          ('Extra: noise grid, follow-up', ['plot_grid', 'noise', 'normal', 'hard', 'harddr', 'easy']),
          ('Extra: learning curves', ['plot_curves']),
          ('Extra: learning curves, follow-up', ['plot_curves', 'normal', 'hard', 'harddr', 'easy']),
          ('Extra: summary', ['plot_summary']), ('Extra: analyses A-D', ['plot_ext'])]
-CHECK = ['results/stats.csv', 'results/stats_ext.csv', 'results/table_tests.csv',
+CHECK = ['results/stats.csv', 'results/stats_ext.csv', 'results/stats_efg.csv', 'results/table_tests.csv',
          'paper/tables/tab_tests.tex', 'paper/tables/tab_descriptive.tex']
 NUM = re.compile(r'-?\d+\.\d+(?:[eE][-+]?\d+)?|-?\d+')
 
