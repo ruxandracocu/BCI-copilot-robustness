@@ -1,0 +1,3 @@
+# Analysis E, part 2: feedforward copilot that also sees the hand-written rule's running evidence; noise x1
+-model=PPO
+-evidence

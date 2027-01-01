@@ -112,6 +112,7 @@ if args.rule is not None:  # MODIFIED: analysis F
 else:
     _policy = load_from_zip_file(args.model_path, device='cpu')[0]['policy_class'].__name__
     model = (RecurrentPPO if 'Lstm' in _policy or 'Recurrent' in _policy else PPO).load(args.model_path, device='cpu')
+    if model.observation_space.shape[0] == env.observation_space.shape[0] + 9: env = envmod.EvidenceEnv(env)  # MODIFIED: analysis E, part 2
 # MODIFIED 25 Dec: seed again AFTER loading. load() calls set_random_seed(<training seed>), which overwrote the
 # seeds set in step 2, so every result made before this line existed used the copilot's training seed (1-8) as
 # its test seed, whatever the eval_seed column says. To repeat those results, pass -eval_seed <training seed>.

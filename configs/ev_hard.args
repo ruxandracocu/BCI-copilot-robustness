@@ -1,0 +1,4 @@
+# Analysis E, part 2: feedforward copilot that also sees the hand-written rule's running evidence; noise fixed at x1.3
+-model=PPO
+-evidence
+-noise_scale 1.3

@@ -700,3 +700,25 @@ class SJ4DirectionsEnv(gym.Env):
     if 'wrong_penalty' in curriculum: self.reward_wrong = curriculum['wrong_penalty']['current']
     if 'tolerated_wrong_penalty' in curriculum: self.reward_tolerated_wrong = curriculum['tolerated_wrong_penalty']['current']
     if 'CS' in curriculum: self.CSvalue = curriculum['CS']['current']
+
+
+# MODIFIED (1 Jan 2027, analysis E part 2): gives a copilot the running evidence of the hand-written rule
+class EvidenceEnv(gym.Wrapper):
+  """Adds nine numbers to the observation: 2 * clip(1 + l - max(l), 0, 1) - 1, where l is the rule's running score per
+  target (evaluate.py, -rule), updated with every observation and set to zero at every reset. The goal is never shown."""
+  def __init__(self, env, kappa=0.03, lam=1.0):
+    super(EvidenceEnv, self).__init__(env)
+    self.kappa, self.lam, self.l = kappa, lam, np.zeros(9)
+    self.observation_space = spaces.Box(low=-1, high=1, shape=(env.observation_space.shape[0] + 9,), dtype=np.float32)
+  def add_evidence(self, obs):
+    o = np.ravel(obs); pos, vel = o[:2], o[2:4]
+    d = np.array(self.env.taskGame.TaskCopilotAction.ActionType.targetsPos) - pos
+    n = np.linalg.norm(d, axis=1) * np.linalg.norm(vel)
+    self.l = self.lam * self.l + self.kappa * np.divide(d @ vel, n, out=np.zeros(9), where=n > 1e-9)
+    return np.concatenate([o, 2 * np.clip(1 + self.l - self.l.max(), 0, 1) - 1])
+  def reset(self, **kwargs):
+    obs = self.env.reset(**kwargs); self.l = np.zeros(9)
+    return self.add_evidence(obs)
+  def step(self, action):
+    obs, reward, done, info = self.env.step(action)
+    return self.add_evidence(obs), reward, done, info
