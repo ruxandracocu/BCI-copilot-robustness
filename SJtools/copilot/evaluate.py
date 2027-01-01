@@ -39,6 +39,7 @@ p.add_argument('-n_missing', type=int, default=None, help='MODIFIED: remove k of
 p.add_argument('-lstm_reset', action='store_true', help='MODIFIED: reset the LSTM state before every tick (memory-wipe test; adds an lstm_reset column)')  # MODIFIED
 p.add_argument('-rule', type=float, nargs=2, default=None, help='MODIFIED: KAPPA LAMBDA, hand-written goal-inference rule instead of a trained copilot (analysis F)')  # MODIFIED
 p.add_argument('-out', default='results/eval.csv')
+p.add_argument('-goal_input', action='store_true', help='MODIFIED: the copilot was trained with -goal_input (analysis E, part 3)')
 args = p.parse_args()
 
 # ---------- 2. seeds and a FIXED surrogate user (no randomisation at test time) ----------
@@ -112,7 +113,8 @@ if args.rule is not None:  # MODIFIED: analysis F
 else:
     _policy = load_from_zip_file(args.model_path, device='cpu')[0]['policy_class'].__name__
     model = (RecurrentPPO if 'Lstm' in _policy or 'Recurrent' in _policy else PPO).load(args.model_path, device='cpu')
-    if model.observation_space.shape[0] == env.observation_space.shape[0] + 9: env = envmod.EvidenceEnv(env)  # MODIFIED: analysis E, part 2
+    if args.goal_input: env = envmod.GoalEnv(env)  # MODIFIED: analysis E, part 3
+    elif model.observation_space.shape[0] == env.observation_space.shape[0] + 9: env = envmod.EvidenceEnv(env)  # MODIFIED: analysis E, part 2
 # MODIFIED 25 Dec: seed again AFTER loading. load() calls set_random_seed(<training seed>), which overwrote the
 # seeds set in step 2, so every result made before this line existed used the copilot's training seed (1-8) as
 # its test seed, whatever the eval_seed column says. To repeat those results, pass -eval_seed <training seed>.

@@ -722,3 +722,21 @@ class EvidenceEnv(gym.Wrapper):
   def step(self, action):
     obs, reward, done, info = self.env.step(action)
     return self.add_evidence(obs), reward, done, info
+
+
+# MODIFIED (1 Jan 2027, analysis E part 3): tells a copilot the true goal
+class GoalEnv(gym.Wrapper):
+  """Adds nine numbers to the observation: 1 for the prompted target and -1 for the others (all -1 until the first target)."""
+  def __init__(self, env):
+    super(GoalEnv, self).__init__(env)
+    self.observation_space = spaces.Box(low=-1, high=1, shape=(env.observation_space.shape[0] + 9,), dtype=np.float32)
+  def add_goal(self, obs, tgt):
+    g = -np.ones(9)
+    if tgt is not None and not np.isnan(tgt).any():
+      g[np.argmin(np.linalg.norm(np.array(self.env.taskGame.TaskCopilotAction.ActionType.targetsPos) - tgt, axis=1))] = 1
+    return np.concatenate([np.ravel(obs), g])
+  def reset(self, **kwargs):
+    return self.add_goal(self.env.reset(**kwargs), None)
+  def step(self, action):
+    obs, reward, done, info = self.env.step(action)
+    return self.add_goal(obs, info['target_pos']), reward, done, info

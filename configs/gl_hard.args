@@ -1,0 +1,4 @@
+# Analysis E, part 3: feedforward copilot that is told the true goal; noise x1.3
+-model=PPO
+-goal_input
+-noise_scale 1.3
