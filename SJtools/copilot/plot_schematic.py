@@ -38,7 +38,7 @@ cur = np.array([0.32, -0.12])
 axA.add_patch(Circle(cur, 0.045, fc=INK, ec='none', zorder=5))
 axA.annotate('', cur + np.array([0.25, 0.22]), cur, arrowprops=dict(arrowstyle='-|>', color=USER, lw=1.2))
 axA.annotate('', cur + np.array([0.33, 0.06]), cur, arrowprops=dict(arrowstyle='-|>', color=COP, lw=1.2))
-axA.text(cur[0] + 0.02, cur[1] + 0.3, r'$v_{\mathrm{user}}$', color=USER, fontsize=8, ha='right')
+axA.text(cur[0] + 0.02, cur[1] + 0.3, r'$v$', color=USER, fontsize=8, ha='right')
 axA.text(cur[0] + 0.16, cur[1] - 0.06, r'$v_{\mathrm{cop}}$', color=COP, fontsize=8, va='top')
 axA.text(cur[0] - 0.08, cur[1] - 0.14, 'cursor', ha='right', fontsize=8, color=INK)
 axA.text(targets[goal][0][0], targets[goal][0][1] + 0.17, 'goal', ha='center', va='bottom', fontsize=8, color=INK)
@@ -63,17 +63,17 @@ def arrow(p, q, label='', color=INK, rad=0.0, lx=0, ly=0.1, ha='center'):
     if label:
         axB.text((p[0] + q[0]) / 2 + lx, (p[1] + q[1]) / 2 + ly, label, ha=ha, va='bottom', fontsize=7.6, color=INK)
 
-box(0.0, 2.25, 3.0, 1.85, 'Simulated user',
-    'aims at the goal; angle error\n' r'SD $(\pi/3)\times$noise, redrawn' '\n'
-    'every 15-29 ticks; jitter\n' r'SD $0.03\times$noise per tick;' '\n'
-    'decoder softmax ' r'$\rightarrow v_{\mathrm{user}}$', USER)
+box(0.0, 2.25, 3.05, 1.85, 'Simulated user',
+    'aims at the goal; angle error\n' r'SD $(\pi/3)\times$noise, new aim' '\n'
+    'every 16-30 ticks; jitter\n' r'SD $0.03\times$noise per tick;' '\n'
+    r'gives the velocity $v$', USER)
 box(3.5, 2.25, 3.0, 1.85, 'RL copilot',
-    'RecurrentPPO: LSTM (256)\n' r'$\rightarrow$' ' 64-64 (actor, critic)\nobserves p and ' r'$v_{\mathrm{user}}$' '\n(4 numbers);\n'
+    'RecurrentPPO: LSTM (256)\n' r'$\rightarrow$' ' 64-64 (actor, critic)\nobserves p and ' r'$v$' '\n(4 numbers);\n'
     'never sees the goal', COP)
 box(7.0, 2.25, 3.05, 1.85, 'Charges ' r'$\rightarrow$' ' cursor',
-    'c = softmax over 9 targets\n' r'$v_{\mathrm{cop}} = s\,\sum_i c_i\,\frac{g_i - p}{\|g_i - p\|^2 + 0.01}$'
-    '\n' r'$p \leftarrow \mathrm{clip}(p + v_{\mathrm{user}} + v_{\mathrm{cop}})$', TGT)
-arrow((3.04, 3.25), (3.46, 3.25), r'$v$', USER, ly=0.12)
+    'c = softmax over 9 targets\n' r'$v_{\mathrm{cop}} = \sum_i c_i\,\frac{g_i - p}{\|g_i - p\|^2 + 0.01}$'
+    '\n' r'$p \leftarrow \mathrm{clip}(p + s_u v + s_c v_{\mathrm{cop}})$', TGT)
+arrow((3.1, 3.25), (3.46, 3.25), 'v', USER, ly=0.08)
 arrow((6.54, 3.25), (6.96, 3.25), 'c', COP, ly=0.08)
 arrow((8.5, 2.25), (1.5, 2.25), '', MUTED, rad=-0.32)
 axB.text(5.0, 1.02, 'new cursor position p (seen by the user and the copilot)', ha='center', va='top', fontsize=7.6, color=INK)

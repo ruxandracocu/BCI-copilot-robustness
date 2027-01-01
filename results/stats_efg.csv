@@ -1,6 +1,11 @@
 name,comparison,mean_diff,ci_low,ci_high,effect,p,test,p_holm
-E1,ff_hard - ff_normal,-0.4249,-0.946,0.1343,-0.7234,0.1674,unpaired,0.3529
-E2,ff_curr - ff_hard,0.0074,-0.5371,0.5224,0.0129,0.9798,unpaired,0.9798
-E3,ff_curr - ff_normal,-0.4175,-0.8655,0.0472,-0.838,0.1176,unpaired,0.3529
-F1,normal - rule,-3.8723,-4.1164,-3.6391,-10.4166,0.0078,paired,
-E1+B1,"ff_hard - ff_normal, 16 seeds (not planned)",-0.4372,-0.7506,-0.1125,-0.8778,0.0178,"stratified, 100,000 random permutations",
+E1,ff_hard - ff_normal,-0.4249,-0.946016,0.134286,-0.723439,0.167366,unpaired,0.352914
+E2,ff_curr - ff_hard,0.00744,-0.537123,0.522395,0.01289,0.979798,unpaired,0.979798
+E3,ff_curr - ff_normal,-0.41746,-0.865469,0.047182,-0.837982,0.117638,unpaired,0.352914
+E4,ev_normal - ff_normal,2.353058,1.923559,2.78266,5.017969,0.000155,unpaired,0.000466
+E5,ev_hard - ev_normal,-0.842665,-1.286928,-0.416636,-1.779104,0.003574,unpaired,0.003574
+E6,ev_normal - rule,-2.00182,-2.305025,-1.701331,-6.023456,0.000155,unpaired,0.000466
+F1,normal - rule,-3.872348,-4.116443,-3.639064,-10.416604,0.007812,paired,
+E1+B1,"ff_hard - ff_normal, 16 seeds (not planned)",-0.437175,-0.750631,-0.112524,-0.877828,0.01783,"stratified, 100,000 random permutations",
+V1,harddr - narrow (not planned),-0.620814,-0.936045,-0.313427,-1.825039,0.002486,unpaired,
+V2,hard - narrow (not planned),-0.744812,-1.088652,-0.41387,-2.00245,0.001399,unpaired,

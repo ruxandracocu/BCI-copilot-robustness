@@ -1,4 +1,4 @@
-# MODIFIED: new file (1 Jan 2027). Statistics and figure for the exploratory analyses E, F and G (PLAN_E_F_G.md).
+# MODIFIED: new file (1 Jan 2027). Statistics and figure for the exploratory analyses E, F and G (PLAN_E_F_G.md, PLAN_E_PART2.md).
 # E: why a noisier training user hurts (feedforward copilots, new seeds 9-16). F: a hand-written rule as a harder
 # baseline. G: Lee et al.'s released copilot in this study's test. Same tests as stats.py and stats_ext.py.
 # Reads results/efg/*.csv and the existing results/; writes results/stats_efg.csv, results/summary_efg.csv and
@@ -17,16 +17,17 @@ c9 = load('efg/control_seed*.csv').set_index(['eval_seed', 'noise_scale'])
 c8 = control[control.holdtime == 2.0].set_index(['eval_seed', 'noise_scale', 'delay_scale'])
 
 # ---------- per-seed values ----------
-ff = load('efg/grid_ff_*_s*.csv')
+ff = pd.concat([load('efg/grid_ff_*_s*.csv'), load('efg/grid_ev_*_s*.csv')])
 ff['adv'] = ff[M].values - [c9[M].loc[(s, n)] for s, n in zip(ff.eval_seed, ff.noise_scale)]
 def by_eval_seed(d):                       # rule and released copilot: one "copilot", eight test users
     d['adv'] = d[M].values - [c8[M].loc[(s, n, k)] for s, n, k in zip(d.eval_seed, d.noise_scale, d.delay_scale)]
     return d
-rule, rdelay, rel = [by_eval_seed(load(f'efg/{p}_s*.csv')) for p in ('grid_rule', 'delay_rule', 'released')]
+rule, rdelay, rel = [by_eval_seed(load(f'efg/{p}_s[1-8].csv')) for p in ('grid_rule', 'delay_rule', 'released')]
+rule2 = pd.concat([load('efg/grid_rule_s9.csv'), load('efg/grid_rule_s1[0-6].csv')]); rule2['adv'] = rule2[M].values - [c9[M].loc[(s, n)] for s, n in zip(rule2.eval_seed, rule2.noise_scale)]
 base = load('grid_normal_s*.csv'); base['adv'] = advantage(base); base['eval_seed'] = base.train_seed
 bdelay = load('delay_normal_s*.csv'); bdelay['adv'] = advantage(bdelay)
 high = lambda d: d[d.noise_scale.isin(HIGH)].groupby('eval_seed')['adv'].mean()
-E = {g: high(ff[ff.label == g]) for g in ('ff_normal', 'ff_hard', 'ff_curr')}
+E = {g: high(ff[ff.label == g]) for g in ('ff_normal', 'ff_hard', 'ff_curr', 'ev_normal', 'ev_hard')}; E['rule_9_16'] = high(rule2)
 assert all(len(v) == 8 for v in E.values()) and len(high(rule)) == 8
 
 # ---------- tests ----------
@@ -51,6 +52,9 @@ def holm(p):
 rows = [dict(name='E1', comparison='ff_hard - ff_normal', **unpaired(E['ff_hard'], E['ff_normal'], 600)),
         dict(name='E2', comparison='ff_curr - ff_hard', **unpaired(E['ff_curr'], E['ff_hard'], 610)),
         dict(name='E3', comparison='ff_curr - ff_normal', **unpaired(E['ff_curr'], E['ff_normal'], 620)),
+        dict(name='E4', comparison='ev_normal - ff_normal', **unpaired(E['ev_normal'], E['ff_normal'], 650)),
+        dict(name='E5', comparison='ev_hard - ev_normal', **unpaired(E['ev_hard'], E['ev_normal'], 660)),
+        dict(name='E6', comparison='ev_normal - rule', **unpaired(E['ev_normal'], E['rule_9_16'], 670)),
         dict(name='F1', comparison='normal - rule', **paired(high(base), high(rule), 630))]
 # Not in the plan: E1 pooled with its earlier twin B1 (seeds 1-8). Permutations and resamples stay within each batch of eight seeds.
 def pooled(pairs, seed, N=100000):
@@ -64,14 +68,18 @@ B = {}
 for g in ('ff_normal', 'ff_hard'):
     q = load(f'grid_{g}_s*.csv'); q['adv'] = advantage(q); q['eval_seed'] = q.train_seed; B[g] = high(q).values
 rows.append(dict(name='E1+B1', comparison='ff_hard - ff_normal, 16 seeds (not planned)', **pooled([(E['ff_hard'].values, E['ff_normal'].values), (B['ff_hard'], B['ff_normal'])], 640)))
+# Not in any plan: average noise against variety, compared directly on the main copilots
+W = {g: high(load(f'grid_{g}_s*.csv').assign(eval_seed=lambda d: d.train_seed, adv=lambda d: advantage(d))) for g in ('narrow', 'hard', 'harddr')}
+rows += [dict(name='V1', comparison='harddr - narrow (not planned)', **unpaired(W['harddr'], W['narrow'], 680)),
+         dict(name='V2', comparison='hard - narrow (not planned)', **unpaired(W['hard'], W['narrow'], 690))]
 T = pd.DataFrame(rows); T['p_holm'] = np.nan
-T.loc[:2, 'p_holm'] = holm(T.p.values[:3])
-T.round(4).to_csv('results/stats_efg.csv', index=False); print(T.round(4).to_string(index=False), '\n')
+for k in (0, 3): T.loc[k:k + 2, 'p_holm'] = holm(T.p.values[k:k + 3])      # E1 to E3; E4 to E6
+T.round(6).to_csv('results/stats_efg.csv', index=False); print(T.round(4).to_string(index=False), '\n')
 
 # ---------- descriptive summary: mean over the eight seeds (min and max for the released copilot's users) ----------
 out = []
 for lab, d, over in [('normal', base, 'noise_scale'), ('rule', rule, 'noise_scale'), ('released', rel, 'noise_scale'),
-                     ('normal', bdelay, 'delay_scale'), ('rule', rdelay, 'delay_scale')] + [(g, ff[ff.label == g], 'noise_scale') for g in E]:
+                     ('normal', bdelay, 'delay_scale'), ('rule', rdelay, 'delay_scale')] + [(g, ff[ff.label == g], 'noise_scale') for g in E if g != 'rule_9_16'] + [('rule_9_16', rule2, 'noise_scale')]:
     for k, v in d.groupby(over):
         out.append(dict(label=lab, over=over, level=k, n=len(v), hit_rate=v[M].mean(), success=v[S].mean(), success_min=v[S].min(),
                         success_max=v[S].max(), adv=v.adv.mean(), adv_sem=v.adv.sem(), charge_share=v.out_charge_share_pct.mean()))
@@ -85,26 +93,28 @@ mpl.rcParams.update({'font.size': 9, 'axes.titlesize': 9, 'axes.labelsize': 9, '
     'axes.linewidth': 0.6, 'lines.linewidth': 1.2, 'lines.markersize': 4, 'errorbar.capsize': 1.5, 'legend.frameon': False,
     'savefig.bbox': 'tight', 'savefig.pad_inches': 0.02})
 INK, GRID = '#333333', '#bbbbbb'
-fig, ax = plt.subplots(1, 3, figsize=(7.16, 2.5), gridspec_kw={'width_ratios': [1.15, 1, 1]})
+fig, ax = plt.subplots(1, 3, figsize=(7.16, 2.65), gridspec_kw={'width_ratios': [1.15, 1, 1]})
 def line(a, d, over, col, **kw):
     g = d.groupby(over)[col]; a.errorbar(g.mean().index, g.mean(), yerr=g.sem(), **kw)
 off = c8.reset_index(); off = off[off.delay_scale == 1.0]
-line(ax[0], rule, 'noise_scale', M, color='#7b3fb5', marker='D', label='Hand-written rule')
-line(ax[0], base, 'noise_scale', M, color='#257de0', marker='o', label='Baseline copilot')
-line(ax[0], rel, 'noise_scale', M, color='#00836a', marker='s', ls='--', mfc='white', label='Released copilot')
-line(ax[0], off, 'noise_scale', M, color=INK, marker='x', ls='--', label='User alone')
-ax[0].set(xlabel='User noise scale', ylabel='Hit rate (targets/min)'); ax[0].legend(handlelength=1.8, loc='upper right', borderaxespad=0)
+line(ax[0], rule, 'noise_scale', 'adv', color='#7b3fb5', marker='D', label='Hand-written rule')
+line(ax[0], base, 'noise_scale', 'adv', color='#257de0', marker='o', label='Baseline copilot')
+line(ax[0], rel, 'noise_scale', 'adv', color='#00836a', marker='s', ls='--', mfc='white', label='Released copilot')
+ax[0].axhline(0, color=GRID, lw=.6, zorder=0); ax[0].set(xlabel='User noise scale', ylabel='Advantage (targets/min)'); ax[0].set_ylim(-.3, 10.5); ax[0].legend(handlelength=1.8, loc='upper right', borderaxespad=0)
 r1, b1 = [d[d.noise_scale == 1.0].assign(delay_scale=1.0) for d in (rule, base)]
 line(ax[1], pd.concat([r1, rdelay]), 'delay_scale', 'adv', color='#7b3fb5', marker='D')
 line(ax[1], bdelay, 'delay_scale', 'adv', color='#257de0', marker='o')
 ax[1].set(xlabel='User delay scale (noise ×1)', ylabel='Advantage (targets/min)'); ax[1].set_ylim(bottom=0)
 rng = np.random.default_rng(0)
-for i, (g, col, mk) in enumerate([('ff_normal', '#257de0', 'o'), ('ff_hard', '#f47230', 'D'), ('ff_curr', '#8a6d00', '^')]):
+for i, (g, col, mk) in zip([0, 1, 2, 3.4, 4.4], [('ff_normal', '#257de0', 'o'), ('ff_hard', '#f47230', 'D'), ('ff_curr', '#8a6d00', '^'), ('ev_normal', '#257de0', 'o'), ('ev_hard', '#f47230', 'D')]):
     v = E[g].values; b = rng.choice(v, (10000, 8)).mean(axis=1); lo, hi = np.percentile(b, [2.5, 97.5])
     ax[2].scatter(i + np.linspace(-.18, .18, 8), v, s=8, color=col, alpha=.45, lw=0)
-    ax[2].errorbar(i + .32, v.mean(), yerr=[[v.mean() - lo], [hi - v.mean()]], fmt=mk, color=col, ms=5, capsize=2)
-ax[2].axhline(0, color=GRID, lw=.6, ls=(0, (2, 2)), zorder=0)
-ax[2].set_xticks(range(3)); ax[2].set_xticklabels(['×1', '×1.3', '×1, then\n×1.3']); ax[2].set(xlabel='Training noise', ylabel='High-noise advantage')
+    ax[2].errorbar(i + .34, v.mean(), yerr=[[v.mean() - lo], [hi - v.mean()]], fmt=mk, color=col, ms=5, capsize=2)
+ax[2].axhline(E['rule_9_16'].mean(), color='#7b3fb5', lw=.9, ls='--'); ax[2].text(-.3, E['rule_9_16'].mean() - .12, 'rule', color='#7b3fb5', va='top', fontsize=8)
+ax[2].axhline(0, color=GRID, lw=.6, ls=(0, (2, 2)), zorder=0); ax[2].axvline(2.87, color=GRID, lw=.6)
+ax[2].set_ylim(-.3, 7.6); ax[2].text(1, 7.5, 'without\nevidence', ha='center', va='top', fontsize=8); ax[2].text(3.95, 7.5, 'with\nevidence', ha='center', va='top', fontsize=8)
+ax[2].set_xticks([0, 1, 2, 3.4, 4.4]); ax[2].set_xticklabels(['×1', '×1.3', '×1→\n×1.3', '×1', '×1.3'])
+ax[2].set(xlabel='Training noise', ylabel='High-noise advantage\n(targets/min)')
 for i, a in enumerate(ax): a.text(-.2, 1.04, '(' + 'abc'[i] + ')', transform=a.transAxes, fontweight='bold', va='bottom')
 fig.tight_layout()
 for e in ('pdf', 'png'): fig.savefig(f'figures/paper_fig6_baselines.{e}', dpi=300)

@@ -34,12 +34,13 @@ The main measure is the **high-noise advantage**: the copilot's outward hit rate
 | C1 | Two targets removed, test noise ×1.5: Hard fixed − Baseline | See `LABNOTES.md` | 12 Dec, before any C run |
 | D1, D2 | LSTM memory wiped − intact: Baseline; Hard fixed | See `LABNOTES.md` | 13 Dec, before any D run |
 | E1, E2, E3 (exploratory) | New feedforward copilots: ×1.3 throughout − ×1 throughout; ×1 then ×1.3 − ×1.3 throughout; ×1 then ×1.3 − ×1 throughout | See `PLAN_E_F_G.md` | 1 Jan 2027, before any E run |
+| E4, E5, E6 (exploratory) | Copilots given the hand-written rule's running evidence: trained at ×1 − the same without it; trained at ×1.3 − trained at ×1; trained at ×1 − the rule | See `PLAN_E_PART2.md` | 1 Jan 2027, after E1 to E3, before any E4 to E6 run |
 | F1 (exploratory) | Baseline − a hand-written goal-inference rule | See `PLAN_E_F_G.md` | 1 Jan 2027, after a check at ×1 |
 | G (descriptive) | Lee et al.'s released copilot in this study's test | none | 1 Jan 2027 |
 
-The predictions for A to G are in `LABNOTES.md` and `PLAN_E_F_G.md`, written before the runs. Analyses E to G ran on a cloud Linux machine.
+The predictions for A to G are in `LABNOTES.md`, `PLAN_E_F_G.md` and `PLAN_E_PART2.md`, written before the runs. Two contrasts that were not planned (V1, V2 in `results/stats_efg.csv`) compare average noise directly with variety. Analyses E to G ran on a cloud Linux machine.
 
-H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. A1, A2, B1, B2 and C1 form a second Holm family, D1 and D2 a third, and E1 to E3 a fourth. Each test reports the mean difference, a bootstrap 95% CI, effect sizes, and exact paired and unpaired permutation p-values (see "How the tests work"). The results are in `results/stats.csv` (H2, Wide DR, Q1–Q3), `results/h1.csv` (H1) and `results/stats_ext.csv` (A–D), and `results/table_tests.csv` lists every planned test.
+H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. A1, A2, B1, B2 and C1 form a second Holm family, D1 and D2 a third, E1 to E3 a fourth, and E4 to E6 a fifth. Each test reports the mean difference, a bootstrap 95% CI, effect sizes, and exact paired and unpaired permutation p-values (see "How the tests work"). The results are in `results/stats.csv` (H2, Wide DR, Q1–Q3), `results/h1.csv` (H1) and `results/stats_ext.csv` (A–D), and `results/table_tests.csv` lists every planned test.
 
 ## Main findings
 
@@ -52,13 +53,14 @@ H2 is tested on its own. Q1–Q3 are corrected together with Holm's method. A1, 
 - With a 0.5 s hold instead of 2 s, the Baseline's high-noise advantage almost disappears and the other LSTM groups do worse than no copilot. The Hard fixed penalty remains.
 - A hand-written goal-inference rule, with no learning, gives a far larger high-noise advantage than the Baseline: 5.51 against 1.64 targets/min (exploratory, analysis F). The copilot learns only part of the help that is possible.
 - Lee et al.'s released copilot reaches 64.1% outward success in this study's test (range over eight test users 59.5 to 67.5%), so the test itself is comparable with theirs (analysis G).
-- Why a noisier training user hurts is still open. New feedforward copilots that trained with the standard user first and the noisier one second did no better than those trained with the noisier user throughout, but the penalty itself was not significant in this set (exploratory, analysis E).
+- Copilots that are also given the hand-written rule's running evidence about the goal gain 2.35 targets/min at high noise over the same copilots without it (3.60 against 1.25), but stay 2.00 below the rule (exploratory, analysis E, second part).
+- Why a noisier training user hurts is only partly answered. The penalty stays when the goal evidence is handed over (−0.84, 95% CI −1.29 to −0.42), so it does not come mainly from having to infer the goal. Starting with the standard user and switching to the noisier one did no better than the noisier user throughout (exploratory, analysis E).
 
 Full results, statistics and discussion are in the paper.
 
 ## The surrogate user and the two dials
 
-Lee et al.'s surrogate user aims at the target with an angular error (SD π/3), adds jitter (SD 0.03), holds each aim for 15–29 ticks and takes 10–14 ticks to turn. Two dials scale it; 1.0 reproduces Lee et al. exactly:
+Lee et al.'s surrogate user aims at the target with an angular error (SD π/3), and picks a new aim every 16–30 ticks, turning to it over the first 10–14. It adds jitter (SD 0.03 per tick). After the turn, `env.py` adds the jitter to the stored aim itself (`vel += ...` changes `chosenDirection2` in place), so it accumulates as a random walk until the next aim. This is Lee et al.'s code, left unchanged; it also means that a longer delay lets slightly more jitter build up. Two dials scale it; 1.0 reproduces Lee et al. exactly:
 
 - **Noise scale** multiplies the aiming-error SD and the jitter.
 - **Delay scale** multiplies the hold and turn times.
@@ -70,13 +72,13 @@ Everything not listed here is Lee et al.'s code, unchanged. Changes are marked w
 | File | Change |
 |---|---|
 | `SJtools/copilot/env.py` | Noise and delay dials for the surrogate user (`NOISE_SCALE`, `DELAY_SCALE`; 1.0 = Lee et al.), and domain randomisation (a new noise scale drawn at every trial reset, training only) |
-| `SJtools/copilot/train.py` | Command-line options `-seed`, `-noise_scale`, `-delay_scale`, `-noise_range`, `-delay_range`, `-gamma`, `-checkpoint_freq`, `-noise_switch` and `-skip_eval` (analysis E); all random number generators seeded; plain PPO now gets the same seed and gamma as RecurrentPPO |
+| `SJtools/copilot/train.py` | Command-line options `-seed`, `-noise_scale`, `-delay_scale`, `-noise_range`, `-delay_range`, `-gamma`, `-checkpoint_freq`, `-noise_switch`, `-evidence` and `-skip_eval` (analysis E); all random number generators seeded; plain PPO now gets the same seed and gamma as RecurrentPPO |
 | `SJtools/copilot/evaluate.py` | New: tests a trained copilot (LSTM or feedforward) on a fixed user and writes one CSV row per test; options `-holdtime`, `-n_missing`, `-lstm_reset` for analyses A, C and D; `-rule` tests the hand-written rule instead of a model (F) |
 | `SJtools/copilot/train.sh` | New: trains one condition for the given seeds, using `configs/` |
 | `SJtools/copilot/run_exams.sh` | New: noise grid, delay grid and learning curves for each copilot |
 | `SJtools/copilot/run_controls.sh`, `control.py` | New: the no-copilot control for test seeds 1 to 8, and the advantage computed against it |
 | `SJtools/copilot/run_ext.sh` | New: test-only analyses A (`hold05`), C (`missing`) and D (`wipe`) |
-| `SJtools/copilot/run_efg.sh`, `stats_efg.py` | New: runs and analyses E (order of training noise), F (hand-written rule) and G (Lee et al.'s released copilot) |
+| `SJtools/copilot/run_efg.sh`, `stats_efg.py` | New: runs and analyses E (order of training noise, rule's evidence as an input), F (hand-written rule) and G (Lee et al.'s released copilot) |
 | `SJtools/copilot/reproduce.py` | New: one command that regenerates every statistic, table and figure from `results/` |
 | `SJtools/copilot/stats.py`, `stats_ext.py` | New: statistical tests for H1, H2, Q1–Q3 and for A–D |
 | `SJtools/copilot/make_tables.py` | New: the paper's results table, as LaTeX and CSV |
@@ -117,7 +119,9 @@ Without uv, with Python 3.8 installed: `python3.8 -m venv .venv`, activate it, t
 | `ff_normal` | FF Baseline | fixed ×1.0, no LSTM | 1–8 |
 | `ff_hard` | FF Hard | fixed ×1.3, no LSTM | 1–8 |
 
-Added on 1 January 2027 for analysis E, with seeds 9–16 and results in `results/efg/`: new copies of `ff_normal` and `ff_hard`, and `ff_curr` (no LSTM, ×1.0 for the first 600,000 steps, then ×1.3).
+Added on 1 January 2027 for analysis E, with seeds 9–16 and results in `results/efg/`: new copies of `ff_normal` and `ff_hard`; `ff_curr` (FF Switch: no LSTM, ×1.0 for the first 600,000 steps, then ×1.3); `ev_normal` and `ev_hard` (FF+Evidence: no LSTM, the rule's nine running scores added to the observation, ×1.0 or ×1.3).
+
+`results/efg/` also holds two sets of scores from a separate study by the same author: `rule_tuning/` (the 25 settings of the rule, seeds 9 to 12, standard user) and `released_reward_setting/` (eight copilots retrained with the discount and reward setting of Lee et al.'s released copilot).
 
 All other settings are identical: `configs/common.args` (RecurrentPPO, or plain PPO for the `ff_` conditions, 1.2 million steps, rollout 2,048, batch 512, γ = 0.98901, checkpoint every 50,000 steps) plus the defaults in `train.py` (for example learning rate 3e-4, constant).
 
@@ -125,7 +129,7 @@ All other settings are identical: `configs/common.args` (RecurrentPPO, or plain 
 
 ### Quick route: from the included results (about half a minute)
 
-The raw test results for all 88 copilots are in `results/` (analyses E to G: `results/efg/`), so every statistic, table and figure can be regenerated without training:
+The raw test results for all 104 copilots are in `results/` (analyses E to G: `results/efg/`), so every statistic, table and figure can be regenerated without training:
 
 ```
 python SJtools/copilot/reproduce.py
@@ -141,8 +145,8 @@ It runs each script below, then compares the new statistics and tables with the 
 | Fig. 4 (training noise) | `plot_paper.py` | `figures/paper_fig3_summary` |
 | Fig. 5 (memory) | `plot_paper.py` | `figures/paper_fig4_memory` |
 | Fig. 6 (hold time, missing targets) | `plot_paper.py` | `figures/paper_fig5_checks` |
-| Fig. 7 (simple rule, released copilot, order of training noise) | `stats_efg.py` | `figures/paper_fig6_baselines`, `results/stats_efg.csv`, `results/summary_efg.csv` |
-| Table IV (every planned test) | `stats.py`, `stats_ext.py`, then `make_tables.py` | `paper/tables/tab_tests.tex`, `results/table_tests.csv` |
+| Fig. 7 (simple rule, released copilot, analysis E) | `stats_efg.py` | `figures/paper_fig6_baselines`, `results/stats_efg.csv`, `results/summary_efg.csv` |
+| Table IV (every test) | `stats.py`, `stats_ext.py`, `stats_efg.py`, then `make_tables.py` | `paper/tables/tab_tests.tex`, `results/table_tests.csv` |
 
 Tables I to III of the paper are descriptive and contain no results. To run one script on its own, use for example `python -m SJtools.copilot.plot_paper`. The trajectory figure (`plot_trajectories.py`, not in the paper) needs trained models, so it is only in the full route.
 
