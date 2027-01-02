@@ -65,10 +65,10 @@ for _, r in E[E.test.isin(list(MEAS))].iterrows():
                      mean_diff=r.mean_diff, ci_low=lo, ci_high=hi, effect=eff,
                      p_primary=pp, p_other=po, p_holm=r.p_holm))
 
-# --- results/stats_efg.csv: planned but exploratory tests E1-E6 and F1, and the unplanned contrasts V1, V2
-NAME.update(ff_curr='FF Switch', ev_normal='FF+Evidence', ev_hard='FF+Evidence Hard', rule='rule')
+# --- results/stats_efg.csv: planned but exploratory tests E1-E8 and F1, and the unplanned contrasts V1, V2
+NAME.update(ff_curr='FF Switch', ev_normal='FF+Evidence', ev_hard='FF+Evidence Hard', gl_normal='FF+Goal', gl_hard='FF+Goal Hard', rule='rule')
 for _, r in F[~F.name.str.contains('B1')].iterrows():
-    rows.append(dict(test=r['name'], family={'E1': 'E1--E3', 'E2': 'E1--E3', 'E3': 'E1--E3', 'E4': 'E4--E6', 'E5': 'E4--E6', 'E6': 'E4--E6'}.get(r['name'], '--'),
+    rows.append(dict(test=r['name'], family={'E1': 'E1--E3', 'E2': 'E1--E3', 'E3': 'E1--E3', 'E4': 'E4--E6', 'E5': 'E4--E6', 'E6': 'E4--E6', 'E7': 'E7--E8', 'E8': 'E7--E8'}.get(r['name'], '--'),
                      comparison=nm(r.comparison.replace(' (not planned)', '')), measure='high-noise adv.', primary=r.test, mean_diff=r.mean_diff,
                      ci_low=r.ci_low, ci_high=r.ci_high, effect=r.effect, p_primary=r.p, p_other=np.nan, p_holm=r.p_holm))
 

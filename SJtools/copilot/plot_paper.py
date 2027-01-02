@@ -2,7 +2,7 @@
 # Reads only existing results/*.csv; writes new files only: figures/paper_fig1..5 (.pdf vector, .png preview).
 # Every number is computed here from the result files, with the same definitions as stats.py / stats_ext.py:
 #   advantage = copilot outward hit rate - no-copilot outward hit rate at the same setting and test seed (targets/min);
-#   high-noise advantage = mean over noise x1.2-x1.5 (A uses x1.2 and x1.5, the levels it was run at).
+#   high-noise advantage = mean over noise x1.2-x1.5 (A uses ×1.2 and ×1.5, the levels it was run at).
 # Usage (from the repository root): python SJtools/copilot/plot_paper.py
 import glob, re
 import numpy as np
@@ -26,8 +26,8 @@ mpl.rcParams.update({
 # Colours: first six slots of a categorical palette checked for colour-blind separation (all checks pass);
 # several are light on white, so each group also has its own marker (identity never by colour alone).
 ORDER = ['normal', 'hard', 'narrow', 'harddr', 'robust', 'easy']      # order in legends
-NAMES = {'normal': 'Baseline (x1)', 'hard': 'Hard fixed (x1.3)', 'narrow': 'Narrow DR (0.5-1.5)',
-         'harddr': 'Hard DR (0.8-1.8)', 'robust': 'Wide DR (0.5-2.5)', 'easy': 'Easy fixed (x0.75)'}
+NAMES = {'normal': 'Baseline (×1)', 'hard': 'Hard fixed (×1.3)', 'narrow': 'Narrow DR (0.5-1.5)',
+         'harddr': 'Hard DR (0.8-1.8)', 'robust': 'Wide DR (0.5-2.5)', 'easy': 'Easy fixed (×0.75)'}
 SHORT = {'normal': 'Baseline', 'hard': 'Hard', 'narrow': 'Narrow DR', 'harddr': 'Hard DR',
          'robust': 'Wide DR', 'easy': 'Easy'}
 COLORS = {'normal': '#257de0', 'hard': '#f47230', 'narrow': '#00b894', 'harddr': '#f2a600',
@@ -117,10 +117,10 @@ axes[0].errorbar(grid_off.columns, grid_off.mean(), yerr=grid_off.sem(), color=I
 for ax in axes[1:]:
     zero(ax)
 axes[1].axvspan(1.15, 1.55, color='#eeeeee', zorder=-1, lw=0)
-axes[1].text(1.35, axes[1].get_ylim()[0] + 0.02, 'x1.2-1.5', ha='center', va='bottom', fontsize=8, color=INK)
+axes[1].text(1.62, axes[1].get_ylim()[1] - 0.02, 'band: ×1.2-1.5', ha='left', va='top', fontsize=8, color=INK)
 axes[0].set(xlabel='User noise scale', ylabel='Hit rate (targets/min)')
 axes[1].set(xlabel='User noise scale', ylabel='Advantage (targets/min)')
-axes[2].set(xlabel='User delay scale (noise x1)', ylabel='Advantage (targets/min)')
+axes[2].set(xlabel='User delay scale (noise ×1)', ylabel='Advantage (targets/min)')
 for i, ax in enumerate(axes):
     letter(ax, i, -0.2)
 # MODIFIED: legend in 2 rows (was ncol=7, which made the saved figure 8.0 in wide, wider than the IEEE page)
@@ -134,7 +134,7 @@ hi = high_adv(grid)
 x1 = grid[grid.noise_scale == 1.0].groupby(['label', 'train_seed'])['adv'].first()
 fig, axes = plt.subplots(1, 2, figsize=(COL, 2.3), sharex=True)
 print('\nFig 3: mean advantage [bootstrap 95% CI], n=8 copilots per group')
-for ax, s, t in [(axes[0], hi, 'High noise (x1.2-1.5)'), (axes[1], x1, 'Standard user (x1)')]:
+for ax, s, t in [(axes[0], hi, 'High noise (×1.2-1.5)'), (axes[1], x1, 'Standard user (×1)')]:
     for g in ORDER:
         m, lo, up = boot_ci(s.loc[g].values)
         x = TRAIN_NOISE[g] + (0.035 if g in DR else 0)        # shift DR so it does not hide the fixed group
@@ -178,7 +178,7 @@ for j, g in enumerate(['normal', 'hard']):
                  fontsize=7.5, color=INK)
 zero(axes[2])
 axes[2].set_xticks(xt); axes[2].set_xticklabels(xl)
-axes[2].set(ylabel='Advantage (targets/min)', title='High noise (mean of x1.2-1.5)')
+axes[2].set(ylabel='Advantage (targets/min)', title='High noise (mean of ×1.2-1.5)')
 axes[2].set_ylim(top=2.95)
 from matplotlib.lines import Line2D   # one legend for line styles, drawn in neutral ink
 proxy = [Line2D([], [], color=INK, ls='-', marker='o', label='LSTM, intact'),
@@ -204,13 +204,13 @@ for i, g in enumerate(ORDER):
                          mfc=mfc, ms=4, capsize=2, lw=1)
 axes[0].set_xticks(range(len(ORDER)))
 axes[0].set_xticklabels([SHORT[g] for g in ORDER], rotation=30, ha='right', rotation_mode='anchor')
-axes[0].set(ylabel='Advantage (targets/min)', xlabel='Mean of noise x1.2 and x1.5',
+axes[0].set(ylabel='Advantage (targets/min)', xlabel='Mean of noise ×1.2 and ×1.5',
             title='Hold 2.0 s (filled), 0.5 s (open)')
 zero(axes[0])
 for ax, n in zip(axes[1:], [1.0, 1.5]):
     for g in ORDER:
         line(ax, per(miss[(miss.label == g) & (miss.noise_scale == n)], 'n_missing'), g, label=NAMES[g])
-    zero(ax); ax.set(title=f'Missing targets, noise x{n:g}', xlabel='Distractor targets removed',
+    zero(ax); ax.set(title=f'Missing targets, noise ×{n:g}', xlabel='Distractor targets removed',
                      ylabel='Advantage (targets/min)', xticks=[0, 2, 4])
 for i, ax in enumerate(axes):
     letter(ax, i, -0.2)

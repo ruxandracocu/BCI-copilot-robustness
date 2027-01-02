@@ -18,6 +18,8 @@ E3,E1--E3,FF Switch - FF Baseline,high-noise adv.,unpaired,-0.41746,-0.865469,0.
 E4,E4--E6,FF+Evidence - FF Baseline,high-noise adv.,unpaired,2.353058,1.923559,2.78266,5.017969,0.000155,,0.000466
 E5,E4--E6,FF+Evidence Hard - FF+Evidence,high-noise adv.,unpaired,-0.842665,-1.286928,-0.416636,-1.779104,0.003574,,0.003574
 E6,E4--E6,FF+Evidence - rule,high-noise adv.,unpaired,-2.00182,-2.305025,-1.701331,-6.023456,0.000155,,0.000466
+E7,E7--E8,FF+Goal - FF+Evidence,high-noise adv.,unpaired,6.103738,5.48237,6.766352,8.737745,0.000155,,0.000311
+E8,E7--E8,FF+Goal Hard - FF+Goal,high-noise adv.,unpaired,0.031379,-0.88525,0.893761,0.032212,0.94965,,0.94965
 F1,--,Baseline - rule,high-noise adv.,paired,-3.872348,-4.116443,-3.639064,-10.416604,0.007812,,
 V1,--,Hard DR - Narrow DR,high-noise adv.,unpaired,-0.620814,-0.936045,-0.313427,-1.825039,0.002486,,
 V2,--,Hard fixed - Narrow DR,high-noise adv.,unpaired,-0.744812,-1.088652,-0.41387,-2.00245,0.001399,,

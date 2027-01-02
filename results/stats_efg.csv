@@ -5,6 +5,8 @@ E3,ff_curr - ff_normal,-0.41746,-0.865469,0.047182,-0.837982,0.117638,unpaired,0
 E4,ev_normal - ff_normal,2.353058,1.923559,2.78266,5.017969,0.000155,unpaired,0.000466
 E5,ev_hard - ev_normal,-0.842665,-1.286928,-0.416636,-1.779104,0.003574,unpaired,0.003574
 E6,ev_normal - rule,-2.00182,-2.305025,-1.701331,-6.023456,0.000155,unpaired,0.000466
+E7,gl_normal - ev_normal,6.103738,5.48237,6.766352,8.737745,0.000155,unpaired,0.000311
+E8,gl_hard - gl_normal,0.031379,-0.88525,0.893761,0.032212,0.94965,unpaired,0.94965
 F1,normal - rule,-3.872348,-4.116443,-3.639064,-10.416604,0.007812,paired,
 E1+B1,"ff_hard - ff_normal, 16 seeds (not planned)",-0.437175,-0.750631,-0.112524,-0.877828,0.01783,"stratified, 100,000 random permutations",
 V1,harddr - narrow (not planned),-0.620814,-0.936045,-0.313427,-1.825039,0.002486,unpaired,

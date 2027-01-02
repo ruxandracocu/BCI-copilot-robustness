@@ -48,7 +48,7 @@ axA.set(xlim=(-1.08, 1.08), ylim=(-1.55, 1.08), aspect='equal'); axA.axis('off')
 fig.text(0.0, 0.97, '(a)', fontweight='bold', fontsize=9)
 
 # ---------- (b) control loop ----------
-axB.set(xlim=(-0.12, 10.12), ylim=(0, 4.2)); axB.axis('off')
+axB.set(xlim=(-0.17, 10.12), ylim=(0, 4.2)); axB.axis('off')
 fig.text(0.30, 0.97, '(b)', fontweight='bold', fontsize=9)
 
 def box(x, y, w, h, title, body, color):
@@ -63,9 +63,9 @@ def arrow(p, q, label='', color=INK, rad=0.0, lx=0, ly=0.1, ha='center'):
     if label:
         axB.text((p[0] + q[0]) / 2 + lx, (p[1] + q[1]) / 2 + ly, label, ha=ha, va='bottom', fontsize=7.6, color=INK)
 
-box(0.0, 2.25, 3.05, 1.85, 'Simulated user',
+box(-0.05, 2.25, 3.12, 1.85, 'Simulated user',
     'aims at the goal; angle error\n' r'SD $(\pi/3)\times$noise, new aim' '\n'
-    'every 16-30 ticks; jitter\n' r'SD $0.03\times$noise per tick;' '\n'
+    'every 16-30 ticks; jitter SD\n' r'$0.03\times$noise per tick;' '\n'
     r'gives the velocity $v$', USER)
 box(3.5, 2.25, 3.0, 1.85, 'RL copilot',
     'RecurrentPPO: LSTM (256)\n' r'$\rightarrow$' ' 64-64 (actor, critic)\nobserves p and ' r'$v$' '\n(4 numbers);\n'
@@ -79,7 +79,7 @@ arrow((8.5, 2.25), (1.5, 2.25), '', MUTED, rad=-0.32)
 axB.text(5.0, 1.02, 'new cursor position p (seen by the user and the copilot)', ha='center', va='top', fontsize=7.6, color=INK)
 
 # training conditions strip
-conds = ('Training users (8 copilots each):  Easy x0.75 | Baseline x1 | Hard x1.3  (fixed)\n'
+conds = ('Training users (8 copilots each):  Easy ×0.75 | Baseline ×1 | Hard ×1.3  (fixed)\n'
          'Narrow DR 0.5-1.5 | Hard DR 0.8-1.8 | Wide DR 0.5-2.5  (noise drawn uniformly each trial)')
 axB.text(5.0, 0.3, conds, ha='center', va='center', fontsize=7.4, color=INK, wrap=True,
          bbox=dict(boxstyle='round,pad=0.3', fc='#f3f3f3', ec='none'))
